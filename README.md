@@ -21,6 +21,30 @@ Requirements:
 
 While `WHATSAPP_DRIVER=log`, WhatsApp messages are simulated and written to `storage/logs/laravel.log`. Use this mode for testing before enabling live delivery.
 
+## Deploying to cPanel with GitHub Actions
+
+The workflow in `.github/workflows/deploy.yml` runs tests, builds the frontend, then deploys when code is pushed to `main` or `master`. It also supports manual runs from the GitHub Actions tab. It uses SSH/rsync and runs Laravel migrations and cache commands on the server.
+
+1. In cPanel, enable SSH access and create a deployment SSH key. Add the public key to the cPanel account's authorized keys. The SSH user must be able to write to the application directory, use `rsync`, and run the site's PHP CLI version.
+2. Create the subdomain and set its document root to the application's `public` directory (for example, `/home/CPANEL_USER/apps/lead-form/public`). Keep the application directory outside any public web root.
+3. Create a MySQL database and user in cPanel, then create the application's `.env` file in the application directory. Start from `.env.example`, set `APP_ENV=production`, `APP_DEBUG=false`, `APP_URL=https://your-subdomain.theaditech.in`, and the cPanel MySQL credentials. Generate an application key with `php artisan key:generate --show` and set it as `APP_KEY`; set `DB_CONNECTION=mysql`. Keep `.env` on the server; it is deliberately not uploaded by the workflow.
+4. In the GitHub repository, open **Settings → Secrets and variables → Actions** and add these repository secrets:
+
+   | Secret | Value |
+   | --- | --- |
+   | `DEPLOY_HOST` | cPanel SSH hostname |
+   | `DEPLOY_PORT` | SSH port (optional; defaults to `22`) |
+   | `DEPLOY_USER` | cPanel SSH username |
+   | `DEPLOY_KEY` | Private key for the deployment SSH key |
+   | `DEPLOY_KNOWN_HOSTS` | Verified SSH host-key line for the server |
+   | `DEPLOY_PATH` | Absolute private app path, e.g. `/home/CPANEL_USER/apps/lead-form` |
+
+   To get a host-key line, run `ssh-keyscan -p PORT HOST` locally, then verify its fingerprint with your hosting provider before saving it. Never add private keys or `.env` values to the repository.
+5. If the server's default `php` command is not PHP 8.2+, add the Actions repository variable `DEPLOY_PHP` with the correct executable, such as `ea-php82`.
+6. Push to `main` or `master`, then check **Actions** in GitHub for the deployment result.
+
+The cPanel account must provide PHP 8.2+ with the Laravel-required extensions, including PDO MySQL, and writable `storage` and `bootstrap/cache` directories. The workflow preserves the server's `.env`, SQLite database file, and `storage` data. Configure HTTPS for the subdomain in cPanel before enabling live traffic.
+
 ## How It Works
 
 - **Business card scan:** The image is sent securely to the server, processed by Gemini, and used to prefill the name, mobile number, and company fields.

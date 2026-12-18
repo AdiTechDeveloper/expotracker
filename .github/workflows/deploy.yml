@@ -1,0 +1,102 @@
+name: Deploy to cPanel
+
+on:
+  push:
+    branches:
+      - main
+      - master
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: production-deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Set up PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.2'
+          extensions: mbstring, bcmath, pdo_mysql, sqlite3, pdo_sqlite
+          coverage: none
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Install PHP dependencies
+        run: composer install --no-interaction --prefer-dist --optimize-autoloader --no-progress
+
+      - name: Run tests
+        run: php artisan test
+
+      - name: Install production PHP dependencies
+        run: composer install --no-dev --no-interaction --prefer-dist --optimize-autoloader --no-progress
+
+      - name: Build frontend assets
+        run: |
+          npm install --no-audit --no-fund
+          npm run build
+
+      - name: Deploy over SSH
+        env:
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+          DEPLOY_PORT: ${{ secrets.DEPLOY_PORT || '22' }}
+          DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
+          DEPLOY_KEY: ${{ secrets.DEPLOY_KEY }}
+          DEPLOY_KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+          DEPLOY_PATH: ${{ secrets.DEPLOY_PATH }}
+          DEPLOY_PHP: ${{ vars.DEPLOY_PHP || 'php' }}
+        run: |
+          set -Eeuo pipefail
+
+          : "${DEPLOY_HOST:?Add DEPLOY_HOST to GitHub Actions secrets}"
+          : "${DEPLOY_USER:?Add DEPLOY_USER to GitHub Actions secrets}"
+          : "${DEPLOY_KEY:?Add DEPLOY_KEY to GitHub Actions secrets}"
+          : "${DEPLOY_KNOWN_HOSTS:?Add DEPLOY_KNOWN_HOSTS to GitHub Actions secrets}"
+          : "${DEPLOY_PATH:?Add DEPLOY_PATH to GitHub Actions secrets}"
+
+          if [[ ! "$DEPLOY_PATH" =~ ^/[A-Za-z0-9_./-]+$ || "$DEPLOY_PATH" == *..* ]]; then
+            echo "DEPLOY_PATH must be a safe absolute path without spaces or '..'." >&2
+            exit 1
+          fi
+          if [[ ! "$DEPLOY_PORT" =~ ^[0-9]+$ ]]; then
+            echo "DEPLOY_PORT must be a number." >&2
+            exit 1
+          fi
+          if [[ ! "$DEPLOY_PHP" =~ ^[A-Za-z0-9_./-]+$ ]]; then
+            echo "DEPLOY_PHP must be a PHP executable name or path." >&2
+            exit 1
+          fi
+
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$DEPLOY_KEY" > ~/.ssh/deploy_key
+          printf '%s\n' "$DEPLOY_KNOWN_HOSTS" > ~/.ssh/known_hosts
+          chmod 600 ~/.ssh/deploy_key ~/.ssh/known_hosts
+          ssh-keygen -y -f ~/.ssh/deploy_key >/dev/null
+
+          ssh_options=(-i ~/.ssh/deploy_key -p "$DEPLOY_PORT" -o BatchMode=yes -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes)
+          remote="$DEPLOY_USER@$DEPLOY_HOST"
+
+          ssh "${ssh_options[@]}" "$remote" "mkdir -p '$DEPLOY_PATH/storage/app/private' '$DEPLOY_PATH/storage/app/public' '$DEPLOY_PATH/storage/framework/cache/data' '$DEPLOY_PATH/storage/framework/sessions' '$DEPLOY_PATH/storage/framework/views' '$DEPLOY_PATH/storage/logs' '$DEPLOY_PATH/bootstrap/cache'"
+
+          rsync -az \
+            --exclude='/.git/' \
+            --exclude='/.env' \
+            --exclude='/database/database.sqlite' \
+            --exclude='/node_modules/' \
+            --exclude='/storage/' \
+            -e "ssh -i ~/.ssh/deploy_key -p $DEPLOY_PORT -o BatchMode=yes -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes" \
+            ./ "$remote:$DEPLOY_PATH/"
+
+          ssh "${ssh_options[@]}" "$remote" "cd '$DEPLOY_PATH' && chmod -R u+rwX storage bootstrap/cache && $DEPLOY_PHP artisan optimize:clear && $DEPLOY_PHP artisan migrate --force && $DEPLOY_PHP artisan config:cache && $DEPLOY_PHP artisan route:cache && $DEPLOY_PHP artisan view:cache"
