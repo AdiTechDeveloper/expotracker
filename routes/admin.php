@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Admin;
 use App\Http\Controllers\DuplicateCheckController;
+use App\Http\Controllers\ExportController;
 use App\Http\Controllers\OcrController;
 use Illuminate\Support\Facades\Route;
 
@@ -38,6 +39,8 @@ Route::middleware(['auth', 'auth.session', 'password.changed', 'role:super_admin
         // Leads
         Route::post('ocr', OcrController::class)->middleware('throttle:ocr')->name('ocr');
         Route::get('leads', [Admin\LeadController::class, 'index'])->name('leads.index');
+        Route::post('leads/export', [ExportController::class, 'store'])->middleware(['throttle:exports', 'password.confirm'])->name('leads.export');
+        Route::get('exports', [ExportController::class, 'index'])->name('exports.index');
         Route::get('leads/create', [Admin\LeadController::class, 'create'])->name('leads.create');
         Route::post('leads', [Admin\LeadController::class, 'store'])->middleware('throttle:leads')->name('leads.store');
         Route::post('leads/check-duplicate', DuplicateCheckController::class)->middleware('throttle:60,1')->name('leads.duplicate-check');
@@ -70,4 +73,14 @@ Route::middleware(['auth', 'auth.session', 'password.changed', 'role:super_admin
         });
         Route::get('exhibitors/{exhibitor}/whatsapp', [Admin\ExhibitorWhatsAppController::class, 'edit'])->name('exhibitors.whatsapp.edit');
         Route::put('exhibitors/{exhibitor}/whatsapp', [Admin\ExhibitorWhatsAppController::class, 'update'])->middleware('password.confirm')->name('exhibitors.whatsapp.update');
+
+        // Reports, settings, activity, admin users
+        Route::get('reports', [Admin\ReportController::class, 'index'])->name('reports.index');
+        Route::get('settings', [Admin\SettingsController::class, 'edit'])->name('settings.edit');
+        Route::put('settings', [Admin\SettingsController::class, 'update'])->middleware('password.confirm')->name('settings.update');
+        Route::get('activity', [Admin\ActivityLogController::class, 'index'])->name('activity.index');
+        Route::get('users', [Admin\AdminUserController::class, 'index'])->name('users.index');
+        Route::post('users', [Admin\AdminUserController::class, 'store'])->middleware('password.confirm')->name('users.store');
+        Route::patch('users/{user}/toggle', [Admin\AdminUserController::class, 'toggle'])->middleware('password.confirm')->name('users.toggle');
+        Route::delete('users/{user}', [Admin\AdminUserController::class, 'destroy'])->middleware('password.confirm')->name('users.destroy');
     });

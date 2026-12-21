@@ -2,7 +2,7 @@
     <x-page-header title="Leads" :subtitle="number_format($leads->total()).' found'">
         <x-slot:actions>
             @if (Route::has('admin.leads.export'))
-                <a href="{{ route('admin.leads.export', request()->query()) }}" class="btn btn-secondary">Export Excel</a>
+                @include('exports._button', ['route' => 'admin.leads.export', 'filters' => $filters])
             @endif
             <a href="{{ route('admin.leads.create') }}" class="btn btn-primary">+ Register lead</a>
         </x-slot:actions>

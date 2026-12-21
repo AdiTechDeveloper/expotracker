@@ -3,6 +3,7 @@
 use App\Http\Controllers\Auth\ChangePasswordController;
 use App\Http\Controllers\Auth\SecurityController;
 use App\Http\Controllers\CardImageController;
+use App\Http\Controllers\ExportController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\LeadFollowupController;
 use App\Http\Controllers\MediaController;
@@ -29,6 +30,7 @@ Route::middleware(['auth', 'auth.session'])->group(function () {
         Route::post('/leads/{lead}/followups', [LeadFollowupController::class, 'store'])->name('leads.followups.store');
         Route::get('/leads/{lead}/card-image', CardImageController::class)->name('leads.card-image');
         Route::post('/leads/{lead}/voice-notes', [VoiceNoteController::class, 'store'])->middleware('throttle:uploads')->name('voice-notes.store');
+        Route::get('/exports/{export}/download', [ExportController::class, 'download'])->name('exports.download');
         Route::get('/voice-notes/{voiceNote}/stream', [VoiceNoteController::class, 'stream'])->name('voice-notes.stream');
         Route::delete('/voice-notes/{voiceNote}', [VoiceNoteController::class, 'destroy'])->middleware('password.confirm')->name('voice-notes.destroy');
 

@@ -2,7 +2,8 @@
     <x-page-header title="My leads" :subtitle="$leads->total().' '.\Illuminate\Support\Str::plural('lead', $leads->total())">
         <x-slot:actions>
             @if ($canExport && Route::has('exhibitor.leads.export'))
-                <a href="{{ route('exhibitor.leads.export', request()->query() + ['event_id' => $filters['event_id'] ?? '']) }}" class="btn btn-secondary btn-sm">Export Excel</a>
+                @include('exports._button', ['route' => 'exhibitor.leads.export', 'filters' => $filters, 'class' => 'btn-sm'])
+                <a href="{{ route('exhibitor.exports.index') }}" class="btn btn-ghost btn-sm">My exports</a>
             @endif
             <a href="{{ route('exhibitor.leads.create') }}" class="btn btn-primary btn-sm">+ New</a>
         </x-slot:actions>
