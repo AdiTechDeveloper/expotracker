@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Admin;
+use App\Http\Controllers\DuplicateCheckController;
 use Illuminate\Support\Facades\Route;
 
 Route::middleware(['auth', 'auth.session', 'password.changed', 'role:super_admin', '2fa.admin'])
@@ -32,4 +33,15 @@ Route::middleware(['auth', 'auth.session', 'password.changed', 'role:super_admin
         Route::put('categories/{category}', [Admin\EnquiryCategoryController::class, 'update'])->name('categories.update');
         Route::delete('categories/{category}', [Admin\EnquiryCategoryController::class, 'destroy'])
             ->middleware('password.confirm')->name('categories.destroy');
+
+        // Leads
+        Route::get('leads', [Admin\LeadController::class, 'index'])->name('leads.index');
+        Route::get('leads/create', [Admin\LeadController::class, 'create'])->name('leads.create');
+        Route::post('leads', [Admin\LeadController::class, 'store'])->middleware('throttle:leads')->name('leads.store');
+        Route::post('leads/check-duplicate', DuplicateCheckController::class)->middleware('throttle:60,1')->name('leads.duplicate-check');
+        Route::get('leads/{lead}/saved', [Admin\LeadController::class, 'saved'])->name('leads.saved');
+        Route::get('leads/{lead}', [Admin\LeadController::class, 'show'])->name('leads.show');
+        Route::get('leads/{lead}/edit', [Admin\LeadController::class, 'edit'])->name('leads.edit');
+        Route::put('leads/{lead}', [Admin\LeadController::class, 'update'])->name('leads.update');
+        Route::delete('leads/{lead}', [Admin\LeadController::class, 'destroy'])->middleware('password.confirm')->name('leads.destroy');
     });

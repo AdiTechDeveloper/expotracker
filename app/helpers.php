@@ -19,3 +19,17 @@ if (! function_exists('activity')) {
         return app(ActivityLogger::class);
     }
 }
+
+if (! function_exists('lead_route')) {
+    /**
+     * Route to a lead page for the current user's area: admin.leads.* or exhibitor.leads.*.
+     *
+     * @param  array<string, mixed>|mixed  $parameters
+     */
+    function lead_route(string $action, mixed $parameters = []): string
+    {
+        $prefix = auth()->user()?->isSuperAdmin() ? 'admin' : 'exhibitor';
+
+        return route("{$prefix}.leads.{$action}", $parameters);
+    }
+}
