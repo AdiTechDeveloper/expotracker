@@ -7,6 +7,7 @@ use App\Http\Controllers\HomeController;
 use App\Http\Controllers\LeadFollowupController;
 use App\Http\Controllers\MediaController;
 use App\Http\Controllers\VoiceNoteController;
+use App\Http\Controllers\Webhooks\WhatsAppWebhookController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -36,6 +37,10 @@ Route::middleware(['auth', 'auth.session'])->group(function () {
         Route::get('/media/events/{event}/{kind}', [MediaController::class, 'eventImage'])->whereIn('kind', ['logo', 'banner'])->name('media.event-image');
     });
 });
+
+// WhatsApp (Meta Cloud API) delivery-status webhook: public, CSRF-exempt, HMAC-verified.
+Route::match(['get', 'post'], '/webhooks/whatsapp/{account:uuid}', WhatsAppWebhookController::class)
+    ->middleware('throttle:webhooks')->name('webhooks.whatsapp');
 
 require __DIR__.'/admin.php';
 require __DIR__.'/exhibitor.php';

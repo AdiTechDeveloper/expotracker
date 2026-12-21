@@ -46,4 +46,28 @@ Route::middleware(['auth', 'auth.session', 'password.changed', 'role:super_admin
         Route::get('leads/{lead}/edit', [Admin\LeadController::class, 'edit'])->name('leads.edit');
         Route::put('leads/{lead}', [Admin\LeadController::class, 'update'])->name('leads.update');
         Route::delete('leads/{lead}', [Admin\LeadController::class, 'destroy'])->middleware('password.confirm')->name('leads.destroy');
+
+        // WhatsApp
+        Route::prefix('whatsapp')->name('whatsapp.')->group(function () {
+            Route::get('accounts', [Admin\WhatsAppAccountController::class, 'index'])->name('accounts.index');
+            Route::get('accounts/create', [Admin\WhatsAppAccountController::class, 'create'])->name('accounts.create');
+            Route::post('accounts', [Admin\WhatsAppAccountController::class, 'store'])->middleware('password.confirm')->name('accounts.store');
+            Route::get('accounts/{account}/edit', [Admin\WhatsAppAccountController::class, 'edit'])->name('accounts.edit');
+            Route::put('accounts/{account}', [Admin\WhatsAppAccountController::class, 'update'])->middleware('password.confirm')->name('accounts.update');
+            Route::delete('accounts/{account}', [Admin\WhatsAppAccountController::class, 'destroy'])->middleware('password.confirm')->name('accounts.destroy');
+            Route::post('accounts/{account}/test', [Admin\WhatsAppAccountController::class, 'test'])->middleware('throttle:10,1')->name('accounts.test');
+            Route::post('accounts/{account}/test-message', [Admin\WhatsAppAccountController::class, 'testMessage'])->middleware('throttle:5,1')->name('accounts.test-message');
+
+            Route::get('templates', [Admin\WhatsAppTemplateController::class, 'index'])->name('templates.index');
+            Route::get('templates/create', [Admin\WhatsAppTemplateController::class, 'create'])->name('templates.create');
+            Route::post('templates', [Admin\WhatsAppTemplateController::class, 'store'])->name('templates.store');
+            Route::get('templates/{template}/edit', [Admin\WhatsAppTemplateController::class, 'edit'])->name('templates.edit');
+            Route::put('templates/{template}', [Admin\WhatsAppTemplateController::class, 'update'])->name('templates.update');
+            Route::delete('templates/{template}', [Admin\WhatsAppTemplateController::class, 'destroy'])->middleware('password.confirm')->name('templates.destroy');
+
+            Route::get('messages', [Admin\WhatsAppMessageController::class, 'index'])->name('messages.index');
+            Route::post('messages/{message}/retry', [Admin\WhatsAppMessageController::class, 'retry'])->middleware('throttle:30,1')->name('messages.retry');
+        });
+        Route::get('exhibitors/{exhibitor}/whatsapp', [Admin\ExhibitorWhatsAppController::class, 'edit'])->name('exhibitors.whatsapp.edit');
+        Route::put('exhibitors/{exhibitor}/whatsapp', [Admin\ExhibitorWhatsAppController::class, 'update'])->middleware('password.confirm')->name('exhibitors.whatsapp.update');
     });

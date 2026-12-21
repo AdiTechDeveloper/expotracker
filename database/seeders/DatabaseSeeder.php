@@ -11,6 +11,7 @@ class DatabaseSeeder extends Seeder
         $this->call([
             SuperAdminSeeder::class,
             EnquiryCategorySeeder::class,
+            WhatsAppDefaultSeeder::class,
         ]);
 
         if (app()->environment(['local', 'development'])) {

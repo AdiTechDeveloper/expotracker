@@ -102,7 +102,7 @@ class LeadController extends Controller
     private function loadDetail(Lead $lead): Lead
     {
         return $lead->load(['event', 'participation', 'category', 'creator', 'duplicateOf',
-            'followups.user', 'voiceNotes.uploader']);
+            'followups.user', 'voiceNotes.uploader', 'whatsappMessages']);
     }
 
     /** @return array<string, string> */

@@ -61,6 +61,7 @@ class ExhibitorController extends Controller
         $exhibitor->load([
             'participations' => fn ($q) => $q->withCount('leads')->with('event')->latest(),
             'users',
+            'whatsappAccount',
         ]);
 
         $availableEvents = Event::query()

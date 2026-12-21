@@ -57,6 +57,14 @@
 
         <div class="space-y-5">
             <section class="card card-body">
+                <div class="mb-2 flex items-center justify-between">
+                    <h2 class="card-title">WhatsApp</h2>
+                    <a href="{{ route('admin.exhibitors.whatsapp.edit', $exhibitor) }}" class="text-sm text-indigo-700 hover:underline">Change</a>
+                </div>
+                <p class="text-sm text-slate-700">{{ ($exhibitor->whatsapp_mode ?? \App\Enums\WhatsAppMode::Default)->label() }}
+                    @if ($exhibitor->whatsappAccount)<span class="block text-xs text-slate-500">{{ $exhibitor->whatsappAccount->name }}</span>@endif</p>
+            </section>
+            <section class="card card-body">
                 <h2 class="card-title mb-3">Login</h2>
                 @if ($login)
                     <dl class="mb-4 space-y-1 text-sm">
