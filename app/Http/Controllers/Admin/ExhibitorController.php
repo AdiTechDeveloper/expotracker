@@ -6,6 +6,8 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\ExhibitorRequest;
 use App\Models\Event;
 use App\Models\Exhibitor;
+use App\Models\User;
+use App\Services\ExhibitorCredentialService;
 use App\Services\ImageProcessor;
 use App\Support\Phone;
 use Illuminate\Http\RedirectResponse;
@@ -50,8 +52,21 @@ class ExhibitorController extends Controller
 
         activity()->log('exhibitor.created', $exhibitor, ['company' => $exhibitor->company_name]);
 
-        return redirect()->route('admin.exhibitors.show', $exhibitor)
-            ->with('status', 'Exhibitor created. Next: add them to an event and generate their login.');
+        $redirect = redirect()->route('admin.exhibitors.show', $exhibitor);
+        if ($request->boolean('create_login')) {
+            $result = app(ExhibitorCredentialService::class)->save(
+                $exhibitor,
+                $request->validated('login_username'),
+                $request->validated('login_password'),
+                $exhibitor->email && ! User::query()->where('email', mb_strtolower($exhibitor->email))->exists() ? $exhibitor->email : null,
+                $request->boolean('login_must_change'),
+            );
+
+            return $redirect->with('generated_credentials', ExhibitorCredentialService::flash($result, $exhibitor))
+                ->with('status', 'Exhibitor and login created. Next: add them to an event (stall) below.');
+        }
+
+        return $redirect->with('status', 'Exhibitor created. Next: add them to an event (stall) and create their login.');
     }
 
     public function show(Exhibitor $exhibitor): View
@@ -75,6 +90,7 @@ class ExhibitorController extends Controller
             'login' => $exhibitor->users->first(),
             'availableEvents' => $availableEvents,
             'credentials' => session('generated_credentials'),
+            'suggestedUsername' => $exhibitor->users->isEmpty() ? app(\App\Services\ExhibitorCredentialService::class)->suggestUsername($exhibitor) : null,
         ]);
     }
 
@@ -127,7 +143,7 @@ class ExhibitorController extends Controller
     /** @return array<string, mixed> */
     private function payload(ExhibitorRequest $request): array
     {
-        $data = $request->safe()->except('logo');
+        $data = $request->safe()->except(['logo', 'create_login', 'login_username', 'login_password', 'login_must_change']);
         $data['mobile'] = Phone::normalize($data['mobile']);
         $data['alternate_mobile'] = Phone::normalize($data['alternate_mobile'] ?? null);
         foreach (['is_active', 'can_export', 'can_delete_voice_notes'] as $flag) {

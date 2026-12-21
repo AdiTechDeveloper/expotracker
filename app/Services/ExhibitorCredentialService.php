@@ -12,11 +12,16 @@ use Illuminate\Support\Str;
 /** Creates or resets the login of an exhibitor. The plain password is returned once and never stored. */
 class ExhibitorCredentialService
 {
-    /** @return array{user: User, password: string, created: bool} */
-    public function generate(Exhibitor $exhibitor, ?string $username = null, ?string $email = null): array
+    /**
+     * Create the exhibitor's login, or update its username/password. The admin chooses
+     * the password (a suggestion is pre-filled); it is returned once and never stored in plain text.
+     *
+     * @return array{user: User, password: string, created: bool}
+     */
+    public function save(Exhibitor $exhibitor, ?string $username, ?string $password = null, ?string $email = null, bool $mustChange = false): array
     {
-        return DB::transaction(function () use ($exhibitor, $username, $email) {
-            $password = PasswordGenerator::make();
+        return DB::transaction(function () use ($exhibitor, $username, $password, $email, $mustChange) {
+            $password = filled($password) ? $password : PasswordGenerator::readable();
             $user = $exhibitor->users()->first();
             $created = $user === null;
 
@@ -32,7 +37,7 @@ class ExhibitorCredentialService
                 'email' => $email ?: ($user->email ?: null),
                 'password' => $password,
                 'is_active' => true,
-                'must_change_password' => true,
+                'must_change_password' => $mustChange,
             ])->save();
 
             // A reset must not leave 2FA from a previous owner of the account.
@@ -44,6 +49,17 @@ class ExhibitorCredentialService
 
             return ['user' => $user, 'password' => $password, 'created' => $created];
         });
+    }
+
+    /** Flash payload for <x-credentials>. */
+    public static function flash(array $result, Exhibitor $exhibitor): array
+    {
+        return [
+            'username' => $result['user']->username,
+            'password' => $result['password'],
+            'name' => $exhibitor->company_name,
+            'mobile' => $exhibitor->mobile,
+        ];
     }
 
     public function suggestUsername(Exhibitor $exhibitor): string

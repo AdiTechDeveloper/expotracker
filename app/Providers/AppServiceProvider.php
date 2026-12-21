@@ -28,7 +28,8 @@ class AppServiceProvider extends ServiceProvider
         Model::preventSilentlyDiscardingAttributes(! $this->app->isProduction());
 
         Password::defaults(function () {
-            $rule = Password::min(10)->letters()->mixedCase()->numbers()->symbols();
+            // Easy for non-technical users to type, still not trivial: 8+ characters with letters and numbers.
+            $rule = Password::min(8)->letters()->numbers();
 
             return $this->app->isProduction() ? $rule->uncompromised() : $rule;
         });

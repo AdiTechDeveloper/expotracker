@@ -64,9 +64,6 @@ class ExportAndDashboardTest extends TestCase
     {
         Lead::factory()->forParticipation($this->stall)->create(['name' => '=cmd|calc', 'mobile' => '+919825012345', 'reference_no' => 'EXP-X-000001']);
 
-        // Bulk export needs a recent password confirmation.
-        $this->actingAs($this->admin)->post(route('admin.leads.export'))->assertRedirect(route('password.confirm'));
-
         $response = $this->confirmed($this->admin)->post(route('admin.leads.export'));
         $response->assertOk()->assertDownload();
 
@@ -165,14 +162,13 @@ class ExportAndDashboardTest extends TestCase
             ->assertViewHas('totals', fn ($t) => $t['total'] === 2);
     }
 
-    public function test_settings_update_needs_confirmation_and_changes_behaviour(): void
+    public function test_settings_update_changes_behaviour(): void
     {
         $payload = [
             'ocr_driver' => 'null', 'voice_max_seconds' => 120, 'voice_max_kb' => 4096,
             'duplicate_match_fields' => ['mobile', 'email'], 'whatsapp_enabled' => '0', 'exports_queue_threshold' => 500,
         ];
 
-        $this->actingAs($this->admin)->put(route('admin.settings.update'), $payload)->assertRedirect(route('password.confirm'));
         $this->confirmed($this->admin)->put(route('admin.settings.update'), $payload)->assertSessionHasNoErrors();
 
         settings()->flush();
@@ -187,12 +183,19 @@ class ExportAndDashboardTest extends TestCase
     public function test_admin_users_create_and_last_admin_protection(): void
     {
         $this->confirmed($this->admin)->post(route('admin.users.store'), [
-            'name' => 'Second Admin', 'username' => 'Second.Admin', 'email' => 'second@example.test',
+            'name' => 'Second Admin', 'username' => 'Second.Admin', 'email' => 'second@example.test', 'password' => 'Panda@2026',
         ])->assertRedirect(route('admin.users.index'))->assertSessionHas('generated_admin_credentials');
 
         $second = User::query()->where('username', 'second.admin')->sole();
         $this->assertSame(UserRole::SuperAdmin, $second->role);
-        $this->assertTrue($second->must_change_password);
+        $this->assertFalse($second->must_change_password);
+        $this->assertTrue(\Illuminate\Support\Facades\Hash::check('Panda@2026', $second->password));
+
+        // Set a new password for the other admin (e.g. they forgot it), then they can log in with it.
+        $this->actingAs($this->admin)->put(route('admin.users.password', $second), ['new_password' => 'Quartz@7788'])
+            ->assertSessionHasNoErrors()->assertSessionHas('generated_admin_credentials');
+        $this->assertTrue(\Illuminate\Support\Facades\Hash::check('Quartz@7788', $second->fresh()->password));
+        $this->actingAs($this->admin)->get(route('admin.users.index'))->assertOk()->assertSee('Quartz@7788');
 
         // Cannot deactivate yourself.
         $this->confirmed($this->admin)->patch(route('admin.users.toggle', $this->admin))->assertSessionHasErrors('user');

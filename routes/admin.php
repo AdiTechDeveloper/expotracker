@@ -19,8 +19,7 @@ Route::middleware(['auth', 'auth.session', 'password.changed', 'role:super_admin
         Route::resource('exhibitors', Admin\ExhibitorController::class)->except('destroy');
         Route::patch('exhibitors/{exhibitor}/toggle', [Admin\ExhibitorController::class, 'toggleActive'])->name('exhibitors.toggle');
         Route::delete('exhibitors/{exhibitor}', [Admin\ExhibitorController::class, 'destroy'])->middleware('password.confirm')->name('exhibitors.destroy');
-        Route::post('exhibitors/{exhibitor}/credentials', [Admin\ExhibitorCredentialController::class, 'store'])
-            ->middleware('password.confirm')->name('exhibitors.credentials');
+        Route::post('exhibitors/{exhibitor}/credentials', [Admin\ExhibitorCredentialController::class, 'store'])->name('exhibitors.credentials');
 
         // Participations (exhibitor at an event, with stall)
         Route::post('participations', [Admin\ParticipationController::class, 'store'])->name('participations.store');
@@ -39,7 +38,7 @@ Route::middleware(['auth', 'auth.session', 'password.changed', 'role:super_admin
         // Leads
         Route::post('ocr', OcrController::class)->middleware('throttle:ocr')->name('ocr');
         Route::get('leads', [Admin\LeadController::class, 'index'])->name('leads.index');
-        Route::post('leads/export', [ExportController::class, 'store'])->middleware(['throttle:exports', 'password.confirm'])->name('leads.export');
+        Route::post('leads/export', [ExportController::class, 'store'])->middleware('throttle:exports')->name('leads.export');
         Route::get('exports', [ExportController::class, 'index'])->name('exports.index');
         Route::get('leads/create', [Admin\LeadController::class, 'create'])->name('leads.create');
         Route::post('leads', [Admin\LeadController::class, 'store'])->middleware('throttle:leads')->name('leads.store');
@@ -54,9 +53,9 @@ Route::middleware(['auth', 'auth.session', 'password.changed', 'role:super_admin
         Route::prefix('whatsapp')->name('whatsapp.')->group(function () {
             Route::get('accounts', [Admin\WhatsAppAccountController::class, 'index'])->name('accounts.index');
             Route::get('accounts/create', [Admin\WhatsAppAccountController::class, 'create'])->name('accounts.create');
-            Route::post('accounts', [Admin\WhatsAppAccountController::class, 'store'])->middleware('password.confirm')->name('accounts.store');
+            Route::post('accounts', [Admin\WhatsAppAccountController::class, 'store'])->name('accounts.store');
             Route::get('accounts/{account}/edit', [Admin\WhatsAppAccountController::class, 'edit'])->name('accounts.edit');
-            Route::put('accounts/{account}', [Admin\WhatsAppAccountController::class, 'update'])->middleware('password.confirm')->name('accounts.update');
+            Route::put('accounts/{account}', [Admin\WhatsAppAccountController::class, 'update'])->name('accounts.update');
             Route::delete('accounts/{account}', [Admin\WhatsAppAccountController::class, 'destroy'])->middleware('password.confirm')->name('accounts.destroy');
             Route::post('accounts/{account}/test', [Admin\WhatsAppAccountController::class, 'test'])->middleware('throttle:10,1')->name('accounts.test');
             Route::post('accounts/{account}/test-message', [Admin\WhatsAppAccountController::class, 'testMessage'])->middleware('throttle:5,1')->name('accounts.test-message');
@@ -72,15 +71,16 @@ Route::middleware(['auth', 'auth.session', 'password.changed', 'role:super_admin
             Route::post('messages/{message}/retry', [Admin\WhatsAppMessageController::class, 'retry'])->middleware('throttle:30,1')->name('messages.retry');
         });
         Route::get('exhibitors/{exhibitor}/whatsapp', [Admin\ExhibitorWhatsAppController::class, 'edit'])->name('exhibitors.whatsapp.edit');
-        Route::put('exhibitors/{exhibitor}/whatsapp', [Admin\ExhibitorWhatsAppController::class, 'update'])->middleware('password.confirm')->name('exhibitors.whatsapp.update');
+        Route::put('exhibitors/{exhibitor}/whatsapp', [Admin\ExhibitorWhatsAppController::class, 'update'])->name('exhibitors.whatsapp.update');
 
         // Reports, settings, activity, admin users
         Route::get('reports', [Admin\ReportController::class, 'index'])->name('reports.index');
         Route::get('settings', [Admin\SettingsController::class, 'edit'])->name('settings.edit');
-        Route::put('settings', [Admin\SettingsController::class, 'update'])->middleware('password.confirm')->name('settings.update');
+        Route::put('settings', [Admin\SettingsController::class, 'update'])->name('settings.update');
         Route::get('activity', [Admin\ActivityLogController::class, 'index'])->name('activity.index');
         Route::get('users', [Admin\AdminUserController::class, 'index'])->name('users.index');
-        Route::post('users', [Admin\AdminUserController::class, 'store'])->middleware('password.confirm')->name('users.store');
-        Route::patch('users/{user}/toggle', [Admin\AdminUserController::class, 'toggle'])->middleware('password.confirm')->name('users.toggle');
+        Route::post('users', [Admin\AdminUserController::class, 'store'])->name('users.store');
+        Route::patch('users/{user}/toggle', [Admin\AdminUserController::class, 'toggle'])->name('users.toggle');
+        Route::put('users/{user}/password', [Admin\AdminUserController::class, 'password'])->name('users.password');
         Route::delete('users/{user}', [Admin\AdminUserController::class, 'destroy'])->middleware('password.confirm')->name('users.destroy');
     });

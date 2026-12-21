@@ -12,11 +12,17 @@ class ExhibitorCredentialController extends Controller
 {
     public function store(CredentialRequest $request, Exhibitor $exhibitor, ExhibitorCredentialService $service): RedirectResponse
     {
-        $result = $service->generate($exhibitor, $request->validated('username'), $request->validated('email'));
+        $result = $service->save(
+            $exhibitor,
+            $request->validated('username'),
+            $request->validated('password'),
+            $request->validated('email'),
+            $request->boolean('must_change_password'),
+        );
 
         // Shown exactly once on the next page (flash), never stored in plain text.
         return redirect()->route('admin.exhibitors.show', $exhibitor)
-            ->with('generated_credentials', ['username' => $result['user']->username, 'password' => $result['password']])
-            ->with('status', $result['created'] ? 'Login created.' : 'Password reset. The exhibitor must choose a new password at next login.');
+            ->with('generated_credentials', ExhibitorCredentialService::flash($result, $exhibitor))
+            ->with('status', $result['created'] ? 'Login created.' : 'Login updated. The old password no longer works.');
     }
 }

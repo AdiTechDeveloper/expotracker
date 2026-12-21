@@ -289,8 +289,6 @@ class WhatsAppTest extends TestCase
         $this->actingAs($admin)->get(route('admin.whatsapp.accounts.edit', $account))->assertOk()
             ->assertSee('••••abcd')->assertDontSee('SECRET-TOKEN-abcd');
 
-        // Without a recent password confirmation, saving is refused.
-        $this->actingAs($admin)->put(route('admin.whatsapp.accounts.update', $account), ['name' => 'X'])->assertRedirect(route('password.confirm'));
 
         $this->actingAs($admin)->withSession(['auth.password_confirmed_at' => time()])
             ->put(route('admin.whatsapp.accounts.update', $account), [

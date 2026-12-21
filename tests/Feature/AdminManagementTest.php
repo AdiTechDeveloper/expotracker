@@ -92,36 +92,66 @@ class AdminManagementTest extends TestCase
         $this->assertFalse($p->fresh()->is_active);
     }
 
-    public function test_generating_credentials_requires_password_confirmation(): void
+    public function test_admin_sets_exhibitor_login_with_own_password_in_one_step(): void
+    {
+        $ex = Exhibitor::factory()->create(['company_name' => 'Shree Ganesh Enterprises', 'mobile' => '+919825012345']);
+        $page = route('admin.exhibitors.show', $ex);
+
+        // The page suggests a username and an easy password; no extra "security check" page.
+        $this->actingAs($this->admin)->get($page)->assertOk()->assertSee('Create login')->assertSee('shreeganesh');
+
+        $this->actingAs($this->admin)->from($page)->post(route('admin.exhibitors.credentials', $ex), [
+            'username' => 'Ganesh.Stall', 'password' => 'Mango@4821',
+        ])->assertRedirect($page)->assertSessionHas('generated_credentials');
+
+        $user = $ex->users()->firstOrFail();
+        $this->assertSame('ganesh.stall', $user->username);
+        $this->assertFalse($user->must_change_password);
+        $this->assertDatabaseHas('activity_logs', ['action' => 'exhibitor.credentials_generated']);
+
+        // Shown once, with copy + WhatsApp share; gone after a refresh.
+        $this->get($page)->assertOk()->assertSee('Login is ready')->assertSee('Mango@4821')->assertSee('wa.me/919825012345', false);
+        $this->get($page)->assertOk()->assertDontSee('Mango@4821');
+
+        // The exhibitor logs straight in, no forced password change.
+        auth()->logout();
+        $this->post('/login', ['login' => 'ganesh.stall', 'password' => 'Mango@4821'])->assertRedirect('/');
+        $this->get('/exhibitor')->assertOk();
+    }
+
+    public function test_optional_forced_password_change_and_weak_password_rejected(): void
     {
         $ex = Exhibitor::factory()->create();
 
-        $this->actingAs($this->admin)->from(route('admin.exhibitors.show', $ex))
-            ->post(route('admin.exhibitors.credentials', $ex))
-            ->assertRedirect(route('password.confirm'));
-        $this->assertSame(0, $ex->users()->count());
-    }
+        $this->actingAs($this->admin)->post(route('admin.exhibitors.credentials', $ex), ['username' => 'stall.one', 'password' => 'abc'])
+            ->assertSessionHasErrors('password');
+        $this->actingAs($this->admin)->post(route('admin.exhibitors.credentials', $ex), ['username' => 'stall.one', 'password' => 'abcdefgh'])
+            ->assertSessionHasErrors('password'); // needs a number too
 
-    public function test_generated_credentials_work_and_force_password_change(): void
-    {
-        $ex = Exhibitor::factory()->create(['company_name' => 'Shree Ganesh Enterprises']);
-
-        $response = $this->confirmed()->post(route('admin.exhibitors.credentials', $ex), ['username' => 'Ganesh.Stall']);
-        $response->assertRedirect(route('admin.exhibitors.show', $ex))->assertSessionHas('generated_credentials');
-
-        $creds = session('generated_credentials');
-        $user = $ex->users()->firstOrFail();
-        $this->assertSame('ganesh.stall', $user->username);
-        $this->assertTrue($user->must_change_password);
-        $this->assertDatabaseHas('activity_logs', ['action' => 'exhibitor.credentials_generated']);
-
-        // The password is shown once on the next page.
-        $this->actingAs($this->admin)->withSession(['generated_credentials' => $creds])
-            ->get(route('admin.exhibitors.show', $ex))->assertSee($creds['password']);
+        $this->actingAs($this->admin)->post(route('admin.exhibitors.credentials', $ex), [
+            'username' => 'stall.one', 'password' => 'Tiger@1234', 'must_change_password' => '1',
+        ])->assertSessionHasNoErrors();
+        $this->assertTrue($ex->users()->first()->must_change_password);
 
         auth()->logout();
-        $this->post('/login', ['login' => 'ganesh.stall', 'password' => $creds['password']])->assertRedirect('/');
+        $this->post('/login', ['login' => 'stall.one', 'password' => 'Tiger@1234']);
         $this->get('/exhibitor')->assertRedirect(route('password.change'));
+    }
+
+    public function test_new_exhibitor_form_creates_the_login_too(): void
+    {
+        $this->actingAs($this->admin)->get(route('admin.exhibitors.create'))->assertOk()->assertSee('Create login now');
+
+        $this->actingAs($this->admin)->post(route('admin.exhibitors.store'), [
+            'company_name' => 'Sharma Pumps Pvt Ltd', 'contact_person' => 'Rakesh Sharma', 'mobile' => '9876500001',
+            'is_active' => '1', 'can_export' => '1',
+            'create_login' => '1', 'login_username' => '', 'login_password' => 'Lotus@5555',
+        ])->assertSessionHasNoErrors()->assertSessionHas('generated_credentials');
+
+        $ex = Exhibitor::query()->where('company_name', 'Sharma Pumps Pvt Ltd')->sole();
+        $user = $ex->users()->sole();
+        $this->assertStringStartsWith('sharmapumps', $user->username);
+        $this->assertTrue(\Illuminate\Support\Facades\Hash::check('Lotus@5555', $user->password));
     }
 
     public function test_exhibitor_cannot_access_admin_area(): void
@@ -185,24 +215,14 @@ class AdminManagementTest extends TestCase
         $this->assertModelMissing($cat);
     }
 
-    public function test_full_confirm_then_generate_login_flow_in_the_browser(): void
+    public function test_delete_still_asks_for_the_admins_own_password_with_clear_text(): void
     {
         $ex = Exhibitor::factory()->create();
         $page = route('admin.exhibitors.show', $ex);
 
-        // 1. Press "Generate login": first a security check for the ADMIN's own password.
-        $this->actingAs($this->admin)->from($page)->post(route('admin.exhibitors.credentials', $ex))
-            ->assertRedirect(route('password.confirm'));
-        $this->get(route('password.confirm'))->assertOk()->assertSee('your own login password')->assertSee('not</strong> the exhibitor', false);
-
-        // 2. Admin types their own password: back to the exhibitor page, told to press the button again.
+        $this->actingAs($this->admin)->from($page)->delete(route('admin.exhibitors.destroy', $ex))->assertRedirect(route('password.confirm'));
+        $this->get(route('password.confirm'))->assertOk()->assertSee('your own login password');
         $this->post(route('password.confirm'), ['password' => 'Password@123'])
             ->assertRedirect($page)->assertSessionHas('status', fn ($m) => str_contains($m, 'press the same button again'));
-
-        // 3. Press it again: the exhibitor's username + temporary password are shown once.
-        $this->from($page)->post(route('admin.exhibitors.credentials', $ex))->assertRedirect($page)->assertSessionHas('generated_credentials');
-        $password = session('generated_credentials')['password'];
-        $this->get($page)->assertOk()->assertSee('Temporary password')->assertSee($password);
-        $this->get($page)->assertOk()->assertDontSee($password); // shown only once
     }
 }

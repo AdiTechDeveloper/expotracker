@@ -17,18 +17,7 @@
     </x-page-header>
 
     @if ($credentials)
-        <div class="mb-5 rounded-2xl border-2 border-amber-300 bg-amber-50 p-5">
-            <div class="mb-2 font-semibold text-amber-900">Login details: shown only once. Copy them now and share them securely.</div>
-            <dl class="grid gap-2 text-sm sm:grid-cols-2">
-                <div><dt class="text-amber-800">Username</dt>
-                    <dd class="flex items-center gap-2 font-mono text-base text-slate-900">{{ $credentials['username'] }}
-                        <button type="button" class="btn btn-secondary btn-sm" data-copy="{{ $credentials['username'] }}">Copy</button></dd></div>
-                <div><dt class="text-amber-800">Temporary password</dt>
-                    <dd class="flex items-center gap-2 font-mono text-base text-slate-900">{{ $credentials['password'] }}
-                        <button type="button" class="btn btn-secondary btn-sm" data-copy="{{ $credentials['password'] }}">Copy</button></dd></div>
-            </dl>
-            <p class="mt-2 text-xs text-amber-800">They must set their own password at first login. Login page: {{ route('login') }}</p>
-        </div>
+        <x-credentials :credentials="$credentials" />
     @endif
 
     <div class="grid gap-5 lg:grid-cols-3">
@@ -65,24 +54,23 @@
                     @if ($exhibitor->whatsappAccount)<span class="block text-xs text-slate-500">{{ $exhibitor->whatsappAccount->name }}</span>@endif</p>
             </section>
             <section class="card card-body">
-                <h2 class="card-title mb-3">Login</h2>
+                <h2 class="card-title mb-1">Login</h2>
                 @if ($login)
-                    <dl class="mb-4 space-y-1 text-sm">
-                        <div class="flex justify-between"><dt class="text-slate-500">Username</dt><dd class="font-mono">{{ $login->username }}</dd></div>
-                        <div class="flex justify-between"><dt class="text-slate-500">Last login</dt><dd>{{ $login->last_login_at?->diffForHumans() ?? 'Never' }}</dd></div>
-                        <div class="flex justify-between"><dt class="text-slate-500">Must change password</dt><dd>{{ $login->must_change_password ? 'Yes' : 'No' }}</dd></div>
-                    </dl>
+                    <p class="mb-4 text-sm text-slate-600">
+                        Username <strong class="font-mono text-slate-900">{{ $login->username }}</strong>
+                        · last login {{ $login->last_login_at?->diffForHumans() ?? 'never' }}
+                    </p>
                 @else
-                    <p class="mb-3 text-sm text-slate-500">No login yet.</p>
+                    <p class="mb-4 text-sm text-slate-600">No login yet. Choose a username and password, then press <strong>Create login</strong>.</p>
                 @endif
-                <form method="POST" action="{{ route('admin.exhibitors.credentials', $exhibitor) }}" class="space-y-3"
-                      @if ($login) data-confirm="Reset the password? The old one stops working immediately." @endif>
+                <form method="POST" action="{{ route('admin.exhibitors.credentials', $exhibitor) }}" class="space-y-4"
+                      @if ($login) data-confirm="Save the new password? The old password stops working immediately." @endif>
                     @csrf
-                    @unless ($login)
-                        <x-form.input name="username" label="Username (optional)" hint="Leave blank to generate one." autocapitalize="none" />
-                        <x-form.input name="email" type="email" label="Login email (optional)" hint="Needed only for self-service password reset." :value="$exhibitor->email" />
-                    @endunless
-                    <button class="btn btn-primary w-full">{{ $login ? 'Reset password' : 'Generate login' }}</button>
+                    <x-form.input name="username" label="Username" :value="$login?->username ?? $suggestedUsername" required
+                                  autocapitalize="none" spellcheck="false" hint="Small letters and numbers, no spaces." />
+                    <x-form.password-set name="password" :label="$login ? 'New password' : 'Password'" />
+                    <x-form.checkbox name="must_change_password" label="Ask them to choose their own password at first login" :checked="false" />
+                    <button class="btn btn-primary w-full">{{ $login ? 'Save new password' : 'Create login' }}</button>
                 </form>
             </section>
 

@@ -13,6 +13,7 @@ Exhibition me har company ke stall par visitor aate hain. ExpoTrack se stall wal
 | Kaun | Kahan login karta hai | Kya karta hai |
 |---|---|---|
 | **Super Admin** (organiser, yaani aap) | `/login`, phir `/admin` | Events banata hai, exhibitors (companies) banata hai, unhe stall deta hai, login deta hai, WhatsApp set karta hai, saare leads, reports aur Excel dekhta hai |
+| **Admin users** (aapki team ke log) | Same, `/admin` | Ye bhi **Super Admin** hi hote hain, jaise aapka office staff ya manager. Inke paas bhi poori access hoti hai. Har insaan ka apna alag login hota hai, taaki Activity log me pata chale kisne kya kiya. Kisi ko hatana ho to uska login band (Deactivate) kar sakte hain, aapka apna login safe rehta hai |
 | **Exhibitor** (stall wali company) | `/login`, phir `/exhibitor` (mobile par) | Apne stall par aaye visitors ki lead save karta hai, voice note record karta hai, apne leads dekhta hai |
 | **Visitor** | Login nahi karta | Bas WhatsApp par thank-you message paata hai |
 
@@ -64,7 +65,7 @@ SUPER_ADMIN_EMAIL=aapka-email@example.com
 SUPER_ADMIN_PASSWORD=Expo@Admin2026!
 ```
 
-Password kam se kam 10 characters ka ho, aur usme capital letter, small letter, number aur symbol hona chahiye.
+Password kam se kam 8 characters ka ho, aur usme letters aur numbers dono hon (jaise `Mango@4821`).
 
 ### 5.2 Install command (sirf ek baar)
 
@@ -105,7 +106,7 @@ php artisan expotrack:install
 
 #### Test 2: 2FA (optional)
 1. Left menu me neeche **Security & password** kholein.
-2. **Set up two-factor authentication** dabayein aur password confirm karein.
+2. **Set up two-factor authentication** dabayein. Agar "Security check" page aaye to **apna hi login password** daalein.
 3. Google Authenticator se QR scan karein, 6-digit code daalein, phir **Confirm and turn on** dabayein.
 4. Logout karke dobara login karein.
 
@@ -143,9 +144,17 @@ Template theek karne ke liye **WhatsApp templates** me jaayein.
 #### Test 5: Exhibitor (company) banana
 1. **Exhibitors**, phir **+ New exhibitor** kholein.
 2. Company name `Sharma Pumps Pvt Ltd`, Contact person `Rakesh Sharma`, Mobile `9876500001` bharein.
-3. **Can export leads** ko tick rehne dein, phir **Create exhibitor** dabayein.
+3. Neeche **Login for this exhibitor** box me:
+   - **Create login now** tick rehne dein.
+   - **Username** khaali chhod sakte hain. Company ke naam se apne aap ban jayega, jaise `sharmapumps123`. Ya apna likhein, jaise `sharma.pumps`.
+   - **Password** pehle se bhara hota hai, jaise `Mango@4821`. Chahe to wahi rakhein, khud ka likhein, ya **New** dabakar naya lein. Password me kam se kam 8 characters hon, letters aur numbers dono.
+4. **Create exhibitor** dabayein.
 
-**Kya hona chahiye:** exhibitor ka page khule.
+**Kya hona chahiye:** exhibitor ka page khule, aur upar hara box dikhe: **"✓ Login is ready"**, jisme Website, Username aur Password hon. Saath me do buttons:
+- **Copy login details**: teeno cheezein copy ho jaati hain, kahin bhi paste kar sakte hain.
+- **Send on WhatsApp**: exhibitor ke mobile par WhatsApp khulta hai, message pehle se likha hota hai, bas Send dabana hai.
+
+> Ye box **sirf ek baar** dikhta hai. Password bhool jayein to Test 7 se naya set kar sakte hain.
 
 #### Test 6: Exhibitor ko stall dena
 1. Usi exhibitor page par neeche **Events & stalls** section me jaayein.
@@ -156,15 +165,18 @@ Template theek karne ke liye **WhatsApp templates** me jaayein.
 
 **Extra check:** isi event me kisi doosre exhibitor ko bhi `A-12` dene ki koshish karein. Error aana chahiye, kyunki ek event me ek stall number ek hi company ka ho sakta hai.
 
-#### Test 7: Exhibitor ka login banana
-1. Exhibitor page par right side **Login** box me **Generate login** dabayein.
-2. Ek **"Security check"** page aayega. Yahan **aapka apna (super admin ka) login password** daalna hai, wahi jisse aap abhi login hain. Ye exhibitor ka password **nahi** hai. Phir **Confirm** dabayein.
-3. Aap wapas exhibitor page par aayenge, aur upar hara message dikhega: *"Password confirmed. Now press the same button again…"*. Ab **Generate login dobara** dabayein.
-4. Upar peele (yellow) box me **Username** aur **Temporary password** dikhenge. Dono **Copy** karke kahin likh lein.
+#### Test 7: Exhibitor ka password badalna (ya baad me login banana)
+Jab exhibitor password bhool jaye, ya Test 5 me login nahi banaya tha:
+1. Exhibitor page par right side **Login** box kholein.
+2. **Username** pehle se bhara hota hai. **New password** box me naya password likhein (ya pehle se bhara hua rakhein).
+3. **Save new password** (ya pehli baar ho to **Create login**) dabayein.
 
-> Security check 15 minute me ek hi baar aata hai. Uske baad delete, settings ya WhatsApp account save jaise kaam bina password ke ho jayenge.
+**Kya hona chahiye:**
+- Upar wahi hara **"✓ Login is ready"** box aaye, naye password ke saath.
+- Purana password turant band ho jaye.
+- Koi extra "password confirm" page nahi aata.
 
-**Kya hona chahiye:** ye details **sirf ek baar** dikhti hain. Page refresh karne par gayab ho jayengi. Bhool jayein to **Reset password** se naya password banta hai.
+**Optional:** "Ask them to choose their own password at first login" tick karne par exhibitor ko pehle login par apna password khud banana padega. Default me ye off hai.
 
 ---
 
@@ -173,8 +185,8 @@ Template theek karne ke liye **WhatsApp templates** me jaayein.
 > Exhibitor ka test **doosre browser** ya **Incognito window** me karein, taaki admin login bhi chalu rahe.
 
 #### Test 8: Exhibitor pehla login
-1. Incognito me `http://localhost:8000/login` kholein aur Test 7 wala username aur temporary password daalein.
-2. "Set your own password" page aayega. Naya password set karein (jaise `Sharma@Pumps2026`).
+1. Incognito me `http://localhost:8000/login` kholein.
+2. Test 5 wala **Username** aur **Password** daalein, phir **Log in** dabayein.
 
 **Kya hona chahiye:**
 - Exhibitor **Dashboard** khule: "Hello, Rakesh Sharma".
@@ -268,7 +280,7 @@ Admin wali window me wapas jaayein.
 
 #### Test 18: Reports aur admin export
 1. **Reports** kholein: event-wise aur exhibitor-wise table.
-2. **Export Excel** dabayein (password confirm maangega).
+2. **Export Excel** dabayein. File seedha download ho jayegi.
 
 **Kya hona chahiye:** Excel me **saare** exhibitors ke leads hon, aur ek "Exhibitor" column ho. **Exports** page par ye export record dikhe (kisne, kab, kitni rows).
 
@@ -294,13 +306,27 @@ Admin wali window me wapas jaayein.
 
 **Kya hona chahiye:** logins, galat password ki koshishein, exhibitor banana, login generate karna, exports waghera sab record hon, time aur IP ke saath.
 
+#### Test 21b: Admin user banana (team member)
+1. Menu me **Admin users** kholein.
+2. Right side **Add an admin** form me Full name `Neha Joshi`, Username `neha`, Email `neha@example.com` bharein. Password pehle se bhara hai, jaise `Tulip@3344`, ya apna likhein.
+3. **Create admin** dabayein.
+4. Hara box "✓ Login is ready" aayega. **Copy login details** dabakar Neha ko bhej dein.
+5. Incognito window me `neha` aur wo password daal kar login karein.
+6. Neha ka password badalna ho to uske card me **Set a new password for Neha Joshi** kholein, naya password daalein aur **Save new password** dabayein.
+
+**Kya hona chahiye:**
+- Neha poora admin panel dekh paye.
+- Activity log me Neha ke kaam uske naam se dikhein.
+- **Deactivate** karne par Neha logout ho jaye.
+- Aap apna khud ka account deactivate ya delete nahi kar sakte. Apna password menu ke **Security & password** se badalte hain.
+
 ---
 
 ### Part D: Security test (bahut zaroori)
 
 #### Test 22: Ek exhibitor doosre ka data na dekh paye
-1. Admin se doosra exhibitor **Verma Steels** banayein, use isi event me stall **B-5** dein, aur uska login generate karein (Tests 5 se 7 jaise).
-2. Ek aur browser me Verma Steels se login karein aur password set karein.
+1. Admin se doosra exhibitor **Verma Steels** login ke saath banayein (Test 5 jaise), aur use isi event me stall **B-5** dein (Test 6 jaise).
+2. Ek aur browser me Verma Steels se login karein.
 3. **My leads** kholein. Sharma Pumps ki koi lead **nahi** dikhni chahiye.
 4. Sharma Pumps ki ek lead ka URL (jaise `http://localhost:8000/exhibitor/leads/1`) copy karke Verma Steels wale browser me kholein.
 5. Verma Steels se `http://localhost:8000/admin` kholein.
@@ -317,7 +343,11 @@ Admin wali window me wapas jaayein.
 
 ---
 
-## 7. Ek lead save hone par peeche kya-kya hota hai
+## 7. "Security check" page kab aata hai?
+
+Sirf **delete** jaise kaam par: event, exhibitor, lead, stall, category, WhatsApp account/template, admin user ya voice note delete karna. Is page par **aapka apna login password** maanga jaata hai, kisi aur ka nahi. Confirm karne ke baad aap wapas usi page par aate hain, aur wahi **Delete button dobara** dabana hota hai. 15 minute tak ye page dobara nahi aata.
+
+## 7b. Ek lead save hone par peeche kya-kya hota hai
 
 ```
 Save lead dabaya
@@ -355,7 +385,7 @@ Save lead dabaya
 
 - [ ] Test 1: admin login
 - [ ] Test 3: WhatsApp test message aaya
-- [ ] Tests 4 to 7: event, exhibitor, stall, login
+- [ ] Tests 4 to 7: event, exhibitor + login, stall, password badalna
 - [ ] Test 8: exhibitor login + password change
 - [ ] Test 9: lead save + WhatsApp message aaya
 - [ ] Test 10: company/mobile zaroori, name/comment optional
@@ -363,7 +393,7 @@ Save lead dabaya
 - [ ] Test 12: voice note
 - [ ] Test 13: card scan
 - [ ] Tests 14 to 15: edit, follow-up, exhibitor export
-- [ ] Tests 16 to 21: admin dashboard, log, reports, export, switches, activity
+- [ ] Tests 16 to 21b: admin dashboard, log, reports, export, switches, activity, admin user
 - [ ] Tests 22 to 23: security (doosre ka data nahi dikhta, deactivate)
 
 ## 10. Automatic tests (developer ke liye)

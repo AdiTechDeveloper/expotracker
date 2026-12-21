@@ -6,6 +6,8 @@ use App\Models\Exhibitor;
 use App\Rules\PhoneNumber;
 use App\Services\ImageProcessor;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
+use Illuminate\Validation\Rules\Password;
 
 class ExhibitorRequest extends FormRequest
 {
@@ -21,12 +23,22 @@ class ExhibitorRequest extends FormRequest
         $this->merge([
             'gst_number' => $this->filled('gst_number') ? strtoupper(trim($this->input('gst_number'))) : null,
             'website' => $this->normalizeUrl($this->input('website')),
+            'login_username' => $this->filled('login_username') ? mb_strtolower(trim($this->input('login_username'))) : null,
+            'login_password' => $this->filled('login_password') ? trim((string) $this->input('login_password')) : null,
         ]);
     }
 
     public function rules(): array
     {
-        return [
+        // "Create login now" section of the New exhibitor form.
+        $login = $this->route('exhibitor') ? [] : [
+            'create_login' => ['boolean'],
+            'login_username' => ['nullable', 'string', 'min:4', 'max:60', 'regex:/^[a-z0-9._-]+$/', Rule::unique('users', 'username')],
+            'login_password' => ['required_if_accepted:create_login', 'nullable', 'string', 'max:64', Password::defaults()],
+            'login_must_change' => ['boolean'],
+        ];
+
+        return $login + [
             'company_name' => ['required', 'string', 'max:150'],
             'contact_person' => ['required', 'string', 'max:100'],
             'designation' => ['nullable', 'string', 'max:100'],
@@ -52,6 +64,9 @@ class ExhibitorRequest extends FormRequest
     {
         return [
             'pincode.regex' => 'Pincode must be 6 digits.',
+            'login_username.regex' => 'Username may contain small letters, numbers, dot, dash and underscore (no spaces).',
+            'login_username.unique' => 'This username is already taken. Please choose another one.',
+            'login_password.required_if_accepted' => 'Enter a password for the login (or untick "Create login now").',
             'gst_number.regex' => 'This is not a valid GSTIN (e.g. 24ABCDE1234F1Z5).',
         ];
     }

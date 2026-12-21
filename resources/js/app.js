@@ -2,6 +2,7 @@ import Alpine from '@alpinejs/csp';
 import leadForm from './components/leadForm';
 import voiceAttach from './components/voiceAttach';
 import templatePreview from './components/templatePreview';
+import passwordField from './components/passwordField';
 import { initCharts } from './components/charts';
 
 window.Alpine = Alpine;
@@ -9,6 +10,7 @@ window.Alpine = Alpine;
 Alpine.data('leadForm', leadForm);
 Alpine.data('voiceAttach', voiceAttach);
 Alpine.data('templatePreview', templatePreview);
+Alpine.data('passwordField', passwordField);
 Alpine.data('toggle', (initial = false) => ({
     open: initial,
     toggle() { this.open = !this.open; },
@@ -37,12 +39,28 @@ document.addEventListener('change', (e) => {
 document.addEventListener('click', async (e) => {
     const btn = e.target.closest?.('[data-copy]');
     if (!btn) return;
+    const text = btn.dataset.copy;
+    let ok = false;
     try {
-        await navigator.clipboard.writeText(btn.dataset.copy);
+        await navigator.clipboard.writeText(text);
+        ok = true;
+    } catch {
+        // Fallback for plain-HTTP pages, where the clipboard API is unavailable.
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.setAttribute('readonly', '');
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        try { ok = document.execCommand('copy'); } catch { ok = false; }
+        ta.remove();
+    }
+    if (ok) {
         const old = btn.textContent;
-        btn.textContent = 'Copied';
+        btn.textContent = 'Copied ✓';
         setTimeout(() => { btn.textContent = old; }, 1500);
-    } catch { /* clipboard unavailable */ }
+    }
 });
 
 initCharts();
