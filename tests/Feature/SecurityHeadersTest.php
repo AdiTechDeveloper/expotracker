@@ -20,4 +20,9 @@ class SecurityHeadersTest extends TestCase
         $this->assertStringContainsString("script-src 'self' 'nonce-", $csp);
         $this->assertStringNotContainsString('unsafe-eval', $csp);
     }
+
+    public function test_branded_error_pages_render(): void
+    {
+        $this->get('/this-page-does-not-exist')->assertNotFound()->assertSee('Page not found');
+    }
 }

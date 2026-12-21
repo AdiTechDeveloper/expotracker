@@ -1,114 +1,256 @@
-# Lead Form (Laravel)
+# ExpoTrack
 
-A simple lead capture application that collects visitor details, optionally scans a business card, saves leads to SQLite, and sends a WhatsApp template message.
+**Track | Engage | Convert.** Lead capture for exhibitions.
 
-## Setup
+A Super Admin creates **events** and **exhibitors**, then adds exhibitors to events with a stall number and hall. Each exhibitor then captures visitor leads on their phone at the stall:
+
+- Scan a visiting card (OCR fills the form) or type the details by hand.
+- Record or attach voice notes.
+- Get a warning when the visitor is a duplicate.
+- Save the lead. The visitor then automatically receives a **WhatsApp thank-you message**.
+
+Built with Laravel 12, Blade, Tailwind CSS 4, Alpine.js (CSP build) and Vite. There is no SPA.
+
+---
+
+## Contents
+
+1. [Requirements](#requirements)
+2. [Local setup](#local-setup)
+3. [Environment variables](#environment-variables)
+4. [Queue worker and scheduler](#queue-worker-and-scheduler)
+5. [WhatsApp setup](#whatsapp-setup)
+6. [Visiting card OCR setup](#visiting-card-ocr-setup)
+7. [Using the app](#using-the-app)
+8. [Old leads from the previous lead form](#old-leads-from-the-previous-lead-form)
+9. [Security notes](#security-notes)
+10. [Production checklist](#production-checklist)
+11. [Tests](#tests)
+
+---
+
+## Requirements
+
+- PHP 8.2+ with `pdo_mysql`, `mbstring`, `gd`, `fileinfo`, `zip`, `exif` (recommended) and `sodium`.
+- MySQL 8 / MariaDB 10.6+. SQLite also works for local development and is used by the tests.
+- Composer 2, Node.js 20+ and npm (to build the CSS and JS).
+- **HTTPS in production.** Browsers allow the camera (card scan) and microphone (voice notes) only on HTTPS or `localhost`.
+
+## Local setup
 
 ```bash
-unzip lead-form-kit.zip && cd lead-form-kit
-./setup.sh
-cd lead-form
-php artisan serve --host=0.0.0.0
+composer install
+npm install
+cp .env.example .env
+php artisan key:generate
+
+# Edit .env: DB_*, SUPER_ADMIN_EMAIL, SUPER_ADMIN_PASSWORD, WHATSAPP_*, GEMINI_API_KEY
+
+php artisan migrate --seed        # local: also creates demo data
+npm run dev                       # or: npm run build
+php artisan serve
+php artisan queue:work            # in a second terminal (WhatsApp + large exports)
 ```
 
-Open `http://localhost:8000` for the lead form and `http://localhost:8000/leads` for the lead dashboard. The default login user is `admin`; use the password entered during setup.
+Log in at `http://localhost:8000/login` with `SUPER_ADMIN_EMAIL` (or `SUPER_ADMIN_USERNAME`) and `SUPER_ADMIN_PASSWORD`. At first login you must set up two-factor authentication with an authenticator app.
 
-Requirements:
+When `APP_ENV=local`, the seeders also create a demo exhibitor at a demo event, with sample leads:
 
-- PHP 8.2 or newer
-- Composer
-- SQLite PDO support
+- Username: `demo.exhibitor`
+- Password: `Demo@12345` (you will be asked to change it)
 
-While `WHATSAPP_DRIVER=log`, WhatsApp messages are simulated and written to `storage/logs/laravel.log`. Use this mode for testing before enabling live delivery.
+Demo data is **never** created in production.
 
-## Deploying to cPanel with GitHub Actions
+### First install on a server
 
-The workflow in `.github/workflows/deploy.yml` runs tests, builds the frontend, then deploys when code is pushed to `main` or `master`. It also supports manual runs from the GitHub Actions tab. It uses SSH/rsync and runs Laravel migrations and cache commands on the server.
+```bash
+php artisan expotrack:install
+```
 
-1. In cPanel, enable SSH access and create a deployment SSH key. Add the public key to the cPanel account's authorized keys. The SSH user must be able to write to the application directory, use `rsync`, and run the site's PHP CLI version.
-2. Create the subdomain and set its document root to the application's `public` directory (for example, `/home/CPANEL_USER/apps/lead-form/public`). Keep the application directory outside any public web root.
-3. Create a MySQL database and user in cPanel, then create the application's `.env` file in the application directory. Start from `.env.example`, set `APP_ENV=production`, `APP_DEBUG=false`, `APP_URL=https://your-subdomain.theaditech.in`, and the cPanel MySQL credentials. Generate an application key with `php artisan key:generate --show` and set it as `APP_KEY`; set `DB_CONNECTION=mysql`. Keep `.env` on the server; it is deliberately not uploaded by the workflow.
-4. In the GitHub repository, open **Settings → Secrets and variables → Actions** and add these repository secrets:
+This runs the migrations and creates:
 
-   | Secret | Value |
-   | --- | --- |
-   | `DEPLOY_HOST` | cPanel SSH hostname |
-   | `DEPLOY_PORT` | SSH port (optional; defaults to `22`) |
-   | `DEPLOY_USER` | cPanel SSH username |
-   | `DEPLOY_KEY` | Private key for the deployment SSH key |
-   | `DEPLOY_KNOWN_HOSTS` | Verified SSH host-key line for the server |
-   | `DEPLOY_PATH` | Absolute private app path, e.g. `/home/CPANEL_USER/apps/lead-form` |
+- the super admin, from `SUPER_ADMIN_*`;
+- the default enquiry categories;
+- the default WhatsApp account and template, from `WHATSAPP_*`.
 
-   To get a host-key line, run `ssh-keyscan -p PORT HOST` locally, then verify its fingerprint with your hosting provider before saving it. Never add private keys or `.env` values to the repository.
-5. If the server's default `php` command is not PHP 8.2+, add the Actions repository variable `DEPLOY_PHP` with the correct executable, such as `ea-php82`.
-6. Push to `main` or `master`, then check **Actions** in GitHub for the deployment result.
+It is safe to run again: existing records are never overwritten.
 
-The cPanel account must provide PHP 8.2+ with the Laravel-required extensions, including PDO MySQL, and writable `storage` and `bootstrap/cache` directories. The workflow preserves the server's `.env`, SQLite database file, and `storage` data. Configure HTTPS for the subdomain in cPanel before enabling live traffic.
+## Environment variables
 
-## How It Works
+`.env.example` lists every key with a comment. The important ones:
 
-- **Business card scan:** The image is sent securely to the server, processed by Gemini, and used to prefill the name, mobile number, and company fields.
-- **Validation:** Name and mobile number are required. The mobile number must contain a valid 10-digit Indian number.
-- **Submission:** The lead is saved in the `leads` SQLite table, a WhatsApp template is sent, and the delivery status is stored as `sent`, `failed`, or `pending`.
+| Key | Purpose |
+|---|---|
+| `APP_TIMEZONE` | Default `Asia/Kolkata`. All dates are shown in this timezone. |
+| `SUPER_ADMIN_NAME/USERNAME/EMAIL/PASSWORD` | The first super admin. Never hard-coded. Remove the password from `.env` after the first login. |
+| `REQUIRE_ADMIN_2FA` | `true` (default): super admins must use TOTP 2FA. |
+| `SESSION_ENCRYPT`, `SESSION_SECURE_COOKIE` | Set both to `true` in production. |
+| `SESSION_IDLE_TIMEOUT` | Logout after this many idle minutes (default 30). |
+| `DEFAULT_PHONE_REGION` | `IN`: numbers without a country code get +91. Numbers are stored in E.164 format. |
+| `OCR_DRIVER`, `GEMINI_API_KEY`, `GOOGLE_VISION_API_KEY`, `TESSERACT_PATH` | Visiting card OCR (see below). |
+| `VOICE_NOTE_MAX_SECONDS`, `VOICE_NOTE_MAX_KB` | Defaults. Admins can change them in **Settings**. |
+| `EXPORT_QUEUE_THRESHOLD` | Exports with more rows than this are prepared on the queue. |
+| `WHATSAPP_*` | Used **once** to create the default WhatsApp account (see below). |
 
-## WhatsApp Template Setup
+Admins can change the following at runtime in **Admin → Settings**, without editing `.env`:
 
-For Mart2Meta, set the API credentials and approved template in `.env`:
+- OCR engine
+- Voice note limits
+- Duplicate-check fields
+- WhatsApp on/off switch
+- Export threshold
 
-```dotenv
+## Queue worker and scheduler
+
+WhatsApp messages and large exports run as **queued jobs**, with `QUEUE_CONNECTION=database`. A lead is always saved first. Its WhatsApp message is sent after the database commit, and is retried 3 times (after 1, 5 and 15 minutes).
+
+**VPS / Supervisor:**
+
+```ini
+[program:expotrack-worker]
+command=php /path/to/expotrack/artisan queue:work --tries=3 --max-time=3600
+autostart=true
+autorestart=true
+user=www-data
+```
+
+**cPanel (no long-running processes).** Add a cron job that runs every minute:
+
+```
+* * * * * cd /home/USER/expotrack && php artisan queue:work --stop-when-empty --max-time=55 >> /dev/null 2>&1
+```
+
+> If you use `QUEUE_CONNECTION=sync`, messages are sent during the request. A temporary WhatsApp error is then not retried automatically: it is marked **failed**, and an admin can press **Retry** in the message log.
+
+## WhatsApp setup
+
+Every saved lead creates a row in the **WhatsApp message log** (Admin → WhatsApp → Message log). It shows one of these statuses: queued, sent, delivered, read, failed, or skipped. A skipped message also shows the reason, for example "exhibitor disabled" or "no template".
+
+### Accounts and templates
+
+- **Default account**: used for every exhibitor in "default" mode. `expotrack:install` creates it from `WHATSAPP_*`. After that, manage it in **Admin → WhatsApp → Accounts**.
+- **Templates**: enter the template name **exactly** as approved in WhatsApp Manager, plus its language code. Map each placeholder (`{{1}}`, `{{2}}`, …) to a field, such as:
+  - visitor name
+  - visitor company
+  - exhibitor company
+  - event name
+  - stall number
+
+  The page shows a live preview.
+- **Per exhibitor** (Exhibitor → WhatsApp):
+  - `Default account`
+  - `Own (custom) account`: the exhibitor's own WhatsApp Business API number and token
+  - `Disabled`
+
+  You can also pick a template override.
+- Tokens and secrets are **encrypted** in the database and only ever shown masked (`••••1a2b`). If you leave a secret blank when editing, the stored value is kept.
+- **Test connection** and **Send test message** are on each account's page.
+
+### Mart2Meta
+
+Set these keys in `.env`:
+
+```
 WHATSAPP_DRIVER=mart2meta
-WHATSAPP_TOKEN=your_api_access_token
-WHATSAPP_API_URL=https://login.mart2meta.com/api/YOUR_UID/contact/send-template
-WHATSAPP_PHONE_ID=your_phone_number_id
+WHATSAPP_API_URL=https://<your-panel>/api/<UID>/contact/send-template
+WHATSAPP_TOKEN=<API token>
+WHATSAPP_PHONE_ID=<from_phone_number_id>
 WHATSAPP_TEMPLATE=stall_thank_you
-WHATSAPP_TEMPLATE_LANG=en_US
+WHATSAPP_TEMPLATE_LANG=en
 WHATSAPP_TEMPLATE_PARAMS=name,brand
 ```
 
-`WHATSAPP_TEMPLATE_PARAMS` maps values in order to the approved template placeholders: `name` fills `{{1}}`, and `brand` fills `{{2}}`. Mart2Meta accepts the values in its `parameters` field. A successful API response means the request was accepted; delivery status should be checked in Mart2Meta.
+Mart2Meta does not send delivery or read updates to ExpoTrack. A message therefore stays at **sent** once Mart2Meta accepts it. A "200 OK" response that contains an error (for example an invalid template) is detected and marked **failed**.
 
-1. Open Meta Developers and add WhatsApp to your app.
-2. Link a WhatsApp phone number and create a permanent System User token.
-3. Copy the Phone Number ID from the API Setup page.
-4. In WhatsApp Manager, create an approved template:
+### Meta WhatsApp Cloud API
 
-   - Name: `stall_thank_you`
-   - Language: English
-   - Category: Utility
-   - Body:
-     ```
-     Hi {{1}}, thank you for visiting the {{2}} stall today!
-     It was great meeting you. If you would like to discuss anything further, reply to this message and our team will get back to you shortly.
-     ```
-   - Sample variables: `{{1}} = Rahul`, `{{2}} = ABC Technologies`
+1. Create the account with provider **Meta WhatsApp Cloud API**. Fill in the phone number ID, a permanent access token, the **App secret**, and a random **verify token** (16+ characters).
+2. In Meta App → WhatsApp → Configuration:
+   - Set the **Callback URL** shown on the account page: `https://your-domain/webhooks/whatsapp/{account-uuid}`.
+   - Enter the same verify token.
+   - Subscribe to `messages`.
+3. Delivered and read statuses then update automatically. Every webhook is checked against `X-Hub-Signature-256` (HMAC with the App secret). Unsigned or wrongly signed calls get `403`. Updates never move a status backwards.
 
-5. Add the approved configuration to `.env`:
+## Visiting card OCR setup
 
-   ```dotenv
-   WHATSAPP_DRIVER=cloud
-   WHATSAPP_TOKEN=EAAG...
-   WHATSAPP_PHONE_NUMBER_ID=123456789012345
-   WHATSAPP_TEMPLATE=stall_thank_you
-   WHATSAPP_TEMPLATE_LANG=en
-   WHATSAPP_TEMPLATE_PARAMS=name,brand
-   ```
+Choose the engine in **Admin → Settings** (the default comes from `OCR_DRIVER`):
 
-The order in `WHATSAPP_TEMPLATE_PARAMS` determines which values fill `{{1}}`, `{{2}}`, and subsequent variables. Supported values are `name`, `company`, and `brand`. Leave the setting empty when the template has no variables.
+| Engine | Setup | Notes |
+|---|---|---|
+| **Gemini** (recommended) | `GEMINI_API_KEY` from Google AI Studio | Reads the card and returns structured fields. Best with Indian cards. |
+| Google Cloud Vision | `GOOGLE_VISION_API_KEY` (Vision API enabled) | Text detection plus the built-in parser. |
+| Tesseract | Install `tesseract-ocr`, then set `TESSERACT_PATH` | Free and local. Lower accuracy. |
+| Off | none | Saves the photo only; the exhibitor types the details. |
 
-After changing `.env`, run:
+Card photos are resized to at most 1600 px and stored on the private disk. OCR failure never blocks saving: the exhibitor can always type the details.
+
+## Using the app
+
+**Super admin** (`/admin`):
+
+1. **Events**: create an event with a short code (used in reference numbers like `EXP-BIE26-000123`).
+2. **Exhibitors**: create the company, then **Generate login**. The username and a temporary password are shown **once**. The exhibitor must change the password at first login.
+3. Add the exhibitor to an event with a stall number and hall.
+4. Configure **WhatsApp** and the **enquiry categories**.
+5. Use the **Dashboard**, **Reports** and **Leads** pages, and **Export Excel**.
+
+**Exhibitor** (mobile-first, `/exhibitor`):
+
+1. Pick the event at the top. Only that exhibitor's events are listed.
+2. **New lead**: scan a card (camera), check the fields, add voice notes, then save. A duplicate warning appears before saving if the visitor already exists.
+3. **My leads**: search, follow-ups, notes, and **Export Excel** if the admin allowed it.
+
+## Old leads from the previous lead form
+
+The previous app's `leads` table is kept as **`legacy_leads`**. Nothing is deleted. To copy those leads into an event and exhibitor (participation), run:
 
 ```bash
-php artisan config:clear
+php artisan expotrack:import-legacy-leads {participation_id} --dry-run   # preview
+php artisan expotrack:import-legacy-leads {participation_id}
 ```
 
-## Using with Another Project
+## Security notes
 
-Run `./setup.sh another-folder` to create an isolated app for each event or client. Each app has its own database, brand, password, and WhatsApp settings.
+- Exhibitors can only ever see their **own** data:
+  - leads, voice notes, card images, WhatsApp messages and exports
+  - enforced by policies **and** a global query scope
+  - another exhibitor's IDs return 404/403
+- All uploaded files and exports are on the **private disk** (`storage/app/private`), served only through authorised routes.
+- Login:
+  - username or email
+  - progressive lockout (1/5/15/60 minutes)
+  - rate limits
+  - TOTP 2FA for super admins
+  - idle timeout
+  - password confirmation before sensitive actions (deleting, credentials, WhatsApp accounts, settings, bulk export)
+- Security headers include a strict CSP with nonces and no `unsafe-eval` (this is why the Alpine CSP build is used).
+- Excel exports write every cell as text and neutralise formula injection (`= + - @`).
+- The activity log (Admin → Activity log) records logins, failures, lockouts, changes, credential generation and exports. Passwords and tokens are never logged.
 
-To integrate the kit into an existing Laravel project, copy the files from `files/` into the project, add the settings from `config/lead.php` to `.env`, and run `php artisan migrate`. The migration creates a `leads` table, so verify that no existing table uses the same name.
+## Production checklist
 
-## Notes
+- [ ] `APP_ENV=production`, `APP_DEBUG=false`, `APP_URL=https://…`, and a unique `APP_KEY` (**keep a backup**: it encrypts the WhatsApp tokens).
+- [ ] HTTPS enabled. `SESSION_SECURE_COOKIE=true`, `SESSION_ENCRYPT=true`.
+- [ ] MySQL credentials set. `php artisan expotrack:install` has been run.
+- [ ] `SUPER_ADMIN_*` set. After the first login and 2FA setup, remove `SUPER_ADMIN_PASSWORD` from `.env`.
+- [ ] Queue worker or cron is running (see above). Check that `jobs` and `failed_jobs` stay small.
+- [ ] WhatsApp default account tested: **Test connection**, then **Send test message**.
+- [ ] OCR engine key set and a card scan tested on a phone.
+- [ ] `storage/` and `bootstrap/cache/` are writable, and `storage/app/private` is **not** web-accessible.
+- [ ] `php artisan config:cache route:cache view:cache` after each deploy (the GitHub workflow does this).
+- [ ] Regular database **and** `storage/app/private` backups.
 
-- Deploy the application to a public server or tunnel for use on a phone.
-- Business card images may contain personal information. Review your Gemini API tier and privacy requirements before using card scanning.
-- Check `/leads` for WhatsApp delivery errors. Common issues include an unapproved template, a mismatched template language, or an incorrect template name.
+## Tests
+
+```bash
+php artisan test
+```
+
+The suite uses in-memory SQLite and a sync queue. All WhatsApp and OCR HTTP calls are faked. It covers:
+
+- authentication, lockout and 2FA
+- data isolation between exhibitors
+- lead registration and duplicates
+- card scanning and voice notes
+- WhatsApp sending, resolver, webhook signature and retries
+- exports (formula safety, scoping), dashboards, settings and admin users
