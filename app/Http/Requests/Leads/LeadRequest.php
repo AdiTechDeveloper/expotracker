@@ -5,6 +5,7 @@ namespace App\Http\Requests\Leads;
 use App\Enums\LeadStatus;
 use App\Models\Participation;
 use App\Rules\PhoneNumber;
+use App\Services\VoiceNoteService;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -53,7 +54,6 @@ class LeadRequest extends FormRequest
     {
         $creating = $this->route('lead') === null;
         $maxSeconds = (int) settings('voice.max_seconds');
-        $maxKb = (int) settings('voice.max_kb');
 
         return [
             'participation_id' => [$creating ? 'required' : 'prohibited', 'integer'],
@@ -75,9 +75,7 @@ class LeadRequest extends FormRequest
             'save_anyway' => ['nullable', 'boolean'],
             'voice_consent' => ['nullable', 'boolean'],
             'voice_notes' => ['nullable', 'array', 'max:5'],
-            'voice_notes.*' => ['file', 'max:'.$maxKb,
-                'mimetypes:audio/webm,video/webm,audio/ogg,application/ogg,audio/mp4,video/mp4,audio/x-m4a,audio/m4a,audio/aac,audio/mpeg,audio/wav,audio/x-wav,audio/vnd.wave',
-                'extensions:webm,ogg,oga,mp4,m4a,aac,mp3,mpeg,wav'],
+            'voice_notes.*' => VoiceNoteService::fileRules(),
             'voice_durations' => ['nullable', 'array'],
             'voice_durations.*' => ['integer', 'min:0', 'max:'.$maxSeconds],
         ];
@@ -98,7 +96,7 @@ class LeadRequest extends FormRequest
     public function after(): array
     {
         return [function ($validator) {
-            if ($this->filled('voice_notes') && ! $this->boolean('voice_consent')) {
+            if ($this->hasFile('voice_notes') && ! $this->boolean('voice_consent')) {
                 $validator->errors()->add('voice_consent', 'Tick "Visitor consent taken" before attaching voice notes.');
             }
         }];

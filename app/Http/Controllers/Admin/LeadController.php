@@ -75,7 +75,7 @@ class LeadController extends Controller
     {
         $this->authorize('view', $lead);
 
-        $lead->load(['event', 'exhibitor', 'participation', 'category', 'creator', 'duplicateOf', 'followups.user']);
+        $lead->load(['event', 'exhibitor', 'participation', 'category', 'creator', 'duplicateOf', 'followups.user', 'voiceNotes.uploader']);
 
         return view('admin.leads.show', compact('lead'));
     }

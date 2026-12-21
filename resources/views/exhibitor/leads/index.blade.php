@@ -57,6 +57,7 @@
                             <span class="rounded bg-slate-100 px-1.5 py-0.5 font-mono">{{ $lead->reference_no }}</span>
                             @if ($lead->source === \App\Enums\LeadSource::VcardScan)<span class="rounded bg-indigo-50 px-1.5 py-0.5 text-indigo-700">V-Card</span>@endif
                             @if ($lead->category)<span class="rounded bg-slate-100 px-1.5 py-0.5">{{ $lead->category->name }}</span>@endif
+                            @if ($lead->voice_notes_count)<span class="rounded bg-slate-100 px-1.5 py-0.5">🎙 {{ $lead->voice_notes_count }}</span>@endif
                             @if ($lead->whatsapp_status)<span class="rounded bg-green-50 px-1.5 py-0.5 text-green-700">WhatsApp: {{ $lead->whatsapp_status->label() }}</span>@endif
                         </div>
                     </a>

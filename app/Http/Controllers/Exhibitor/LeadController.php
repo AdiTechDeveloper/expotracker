@@ -39,6 +39,7 @@ class LeadController extends Controller
             ->ownedBy($exhibitor)
             ->filter($filters)
             ->with(['event:id,name,code', 'category:id,name'])
+            ->withCount('voiceNotes')
             ->latest('id')
             ->paginate(25)->withQueryString();
 
@@ -101,7 +102,7 @@ class LeadController extends Controller
     private function loadDetail(Lead $lead): Lead
     {
         return $lead->load(['event', 'participation', 'category', 'creator', 'duplicateOf',
-            'followups.user']);
+            'followups.user', 'voiceNotes.uploader']);
     }
 
     /** @return array<string, string> */

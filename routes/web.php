@@ -6,6 +6,7 @@ use App\Http\Controllers\CardImageController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\LeadFollowupController;
 use App\Http\Controllers\MediaController;
+use App\Http\Controllers\VoiceNoteController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -26,6 +27,9 @@ Route::middleware(['auth', 'auth.session'])->group(function () {
         // Shared lead actions (authorized by LeadPolicy; exhibitors only reach their own leads).
         Route::post('/leads/{lead}/followups', [LeadFollowupController::class, 'store'])->name('leads.followups.store');
         Route::get('/leads/{lead}/card-image', CardImageController::class)->name('leads.card-image');
+        Route::post('/leads/{lead}/voice-notes', [VoiceNoteController::class, 'store'])->middleware('throttle:uploads')->name('voice-notes.store');
+        Route::get('/voice-notes/{voiceNote}/stream', [VoiceNoteController::class, 'stream'])->name('voice-notes.stream');
+        Route::delete('/voice-notes/{voiceNote}', [VoiceNoteController::class, 'destroy'])->middleware('password.confirm')->name('voice-notes.destroy');
 
         // Private media (logos, banners), authorized per request.
         Route::get('/media/exhibitors/{exhibitor}/logo', [MediaController::class, 'exhibitorLogo'])->name('media.exhibitor-logo');
