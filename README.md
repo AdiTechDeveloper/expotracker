@@ -9,6 +9,8 @@ A Super Admin creates **events** and **exhibitors**, then adds exhibitors to eve
 - Get a warning when the visitor is a duplicate.
 - Save the lead. The visitor then automatically receives a **WhatsApp thank-you message**.
 
+**New here? Start with [TESTING-GUIDE.md](TESTING-GUIDE.md)**, a step-by-step walkthrough (in Hinglish) of the whole flow, with example data.
+
 Built with Laravel 12, Blade, Tailwind CSS 4, Alpine.js (CSP build) and Vite. There is no SPA.
 
 ---

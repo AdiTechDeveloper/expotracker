@@ -129,7 +129,7 @@
                 <button class="btn btn-primary btn-lg w-full" x-bind:disabled="submitting">
                     <span x-text="submitLabel">Save lead</span>
                 </button>
-                <p class="mt-1 text-center text-xs text-slate-400">Name, mobile and company are required.</p>
+                <p class="mt-1 text-center text-xs text-slate-400">Company name and mobile no. are required.</p>
             </div>
         </div>
     </form>
