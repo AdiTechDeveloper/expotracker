@@ -28,7 +28,7 @@
                             <td class="whitespace-nowrap text-xs">{{ $log->created_at?->format('d M Y, h:i:s A') }}</td>
                             <td class="text-xs">{{ $log->user->name }}@if ($log->user->username)<div class="text-slate-400">{{ $log->user->username }}</div>@endif</td>
                             <td><span class="font-mono text-xs">{{ $log->action }}</span>
-                                @if ($log->subject_type)<div class="text-[11px] text-slate-400">{{ class_basename($log->subject_type) }} #{{ $log->subject_id }}</div>@endif</td>
+                                @if ($log->subject_type)<div class="text-xs text-slate-400">{{ class_basename($log->subject_type) }} #{{ $log->subject_id }}</div>@endif</td>
                             <td class="max-w-md text-xs text-slate-600">
                                 @foreach ((array) $log->properties as $k => $v)
                                     <span class="mr-1 inline-block rounded bg-slate-100 px-1.5 py-0.5">{{ $k }}: {{ is_scalar($v) || $v === null ? var_export($v, true) : json_encode($v, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) }}</span>

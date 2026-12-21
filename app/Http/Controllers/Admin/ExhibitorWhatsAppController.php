@@ -31,7 +31,7 @@ class ExhibitorWhatsAppController extends Controller
             'default' => $default,
             'templateOptions' => $this->templateOptions($default, $own),
             'resolution' => $resolver->resolve($exhibitor),
-            'recent' => WhatsAppMessage::query()->where('exhibitor_id', $exhibitor->id)->with('lead:id,name')->latest('id')->limit(10)->get(),
+            'recent' => WhatsAppMessage::query()->where('exhibitor_id', $exhibitor->id)->with('lead:id,name,company_name')->latest('id')->limit(10)->get(),
         ]);
     }
 

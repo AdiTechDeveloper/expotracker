@@ -101,6 +101,12 @@ class Lead extends Model
         return Phone::display($this->mobile);
     }
 
+    /** Visitor name, or the company when the name was left empty. */
+    public function displayName(): string
+    {
+        return (string) ($this->name ?: ($this->company_name ?: 'Visitor'));
+    }
+
     public function scopeOwnedBy(Builder $query, Exhibitor|int $exhibitor): void
     {
         $query->where($this->qualifyColumn('exhibitor_id'), $exhibitor instanceof Exhibitor ? $exhibitor->id : $exhibitor);

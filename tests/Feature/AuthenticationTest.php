@@ -107,8 +107,18 @@ class AuthenticationTest extends TestCase
         $this->assertGuest();
     }
 
-    public function test_admin_without_two_factor_must_set_it_up(): void
+    public function test_admin_without_two_factor_is_allowed_when_optional(): void
     {
+        config()->set('expotrack.security.require_admin_2fa', false);
+        $admin = $this->admin();
+
+        $this->actingAs($admin)->get('/admin')->assertOk();
+        $this->actingAs($admin)->get(route('security.show'))->assertOk()->assertDontSee('mandatory for super admins');
+    }
+
+    public function test_admin_without_two_factor_must_set_it_up_when_required(): void
+    {
+        config()->set('expotrack.security.require_admin_2fa', true);
         $admin = $this->admin();
 
         $this->actingAs($admin)->get('/admin')->assertRedirect(route('security.show'));

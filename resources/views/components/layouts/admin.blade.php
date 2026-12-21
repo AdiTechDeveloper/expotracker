@@ -32,7 +32,7 @@
            x-bind:class="open ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'">
         <div class="px-5 py-5">
             <div class="text-lg font-bold text-white">{{ config('expotrack.brand') }}</div>
-            <div class="text-[10px] tracking-[0.2em] text-indigo-300 uppercase">Super Admin</div>
+            <div class="text-xs tracking-[0.2em] text-indigo-300 uppercase">Super Admin</div>
         </div>
         <nav class="flex-1 space-y-0.5 overflow-y-auto px-3 pb-4">
             @foreach ($nav as [$label, $route, $pattern])

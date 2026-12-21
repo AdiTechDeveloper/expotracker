@@ -81,7 +81,23 @@ class LeadRegistrationTest extends TestCase
     {
         $this->actingAs($this->user)->postJson(route('exhibitor.leads.store'), [
             'participation_id' => $this->stallA->id, 'email' => 'not-an-email', 'mobile' => '123',
-        ])->assertUnprocessable()->assertJsonValidationErrors(['name', 'mobile', 'company_name', 'email']);
+        ])->assertUnprocessable()->assertJsonValidationErrors(['mobile', 'company_name', 'email'])->assertJsonMissingValidationErrors(['name']);
+    }
+
+    public function test_only_company_and_mobile_are_needed(): void
+    {
+        \Illuminate\Support\Facades\Event::fake([LeadRegistered::class]);
+
+        $this->actingAs($this->user)->postJson(route('exhibitor.leads.store'), [
+            'participation_id' => $this->stallA->id, 'company_name' => 'Mehta Traders', 'mobile' => '9825012345',
+        ])->assertCreated();
+
+        $lead = Lead::firstOrFail();
+        $this->assertNull($lead->name);
+        $this->assertSame('Mehta Traders', $lead->displayName());
+        $this->actingAs($this->user)->get(route('exhibitor.leads.show', $lead))->assertOk()->assertSee('Mehta Traders');
+        $this->actingAs($this->user)->get(route('exhibitor.leads.create'))->assertOk()
+            ->assertSee('Company name')->assertSee('Comment')->assertDontSee('Designation');
     }
 
     public function test_duplicate_in_same_event_is_detected_and_can_be_saved_anyway(): void

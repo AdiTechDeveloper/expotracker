@@ -18,7 +18,7 @@
                     <td class="text-right tabular-nums">{{ number_format((int) $export->row_count) }}</td>
                     <td>
                         <x-badge :color="$export->status->color()">{{ $export->status->label() }}</x-badge>
-                        @if ($export->downloaded_at)<div class="text-[11px] text-slate-400">Downloaded {{ $export->downloaded_at->diffForHumans() }}</div>@endif
+                        @if ($export->downloaded_at)<div class="text-xs text-slate-400">Downloaded {{ $export->downloaded_at->diffForHumans() }}</div>@endif
                     </td>
                     <td class="text-right">
                         @if ($export->isReady())

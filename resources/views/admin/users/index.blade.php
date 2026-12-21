@@ -1,5 +1,5 @@
 <x-layouts.admin title="Admin users">
-    <x-page-header title="Admin users" subtitle="Super admins have full access. Two-factor authentication is required for each." />
+    <x-page-header title="Admin users" subtitle="Super admins have full access. Each admin can turn on two-factor authentication (recommended)." />
 
     @if ($credentials)
         <div class="mb-5 rounded-2xl border-2 border-amber-300 bg-amber-50 p-5">

@@ -51,7 +51,7 @@ class AdminUserController extends Controller
 
         return redirect()->route('admin.users.index')
             ->with('generated_admin_credentials', ['username' => $user->username, 'password' => $password])
-            ->with('status', 'Admin created. They must change the password and set up two-factor authentication at first login.');
+            ->with('status', 'Admin created. They must change the password at first login.');
     }
 
     public function toggle(Request $request, User $user): RedirectResponse

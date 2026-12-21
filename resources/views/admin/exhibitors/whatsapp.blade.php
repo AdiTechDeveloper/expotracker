@@ -64,7 +64,7 @@
             <ul class="divide-y divide-slate-100 text-sm">
                 @forelse ($recent as $m)
                     <li class="flex items-center justify-between gap-2 py-2">
-                        <span class="truncate">{{ $m->lead?->name ?? '—' }}<span class="block text-xs text-slate-500">{{ $m->created_at->format('d M, h:i A') }}</span></span>
+                        <span class="truncate">{{ $m->lead?->displayName() ?? '—' }}<span class="block text-xs text-slate-500">{{ $m->created_at->format('d M, h:i A') }}</span></span>
                         <x-badge :color="$m->status->color()">{{ $m->status->label() }}</x-badge>
                     </li>
                 @empty

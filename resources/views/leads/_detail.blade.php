@@ -12,25 +12,28 @@
                     </x-badge>
                 @endif
             </div>
-            <dl class="grid gap-x-6 gap-y-3 text-sm sm:grid-cols-2">
-                <div><dt class="text-slate-500">Mobile</dt><dd><a class="text-indigo-700" href="tel:{{ $lead->mobile }}">{{ $lead->displayMobile() }}</a></dd></div>
-                <div><dt class="text-slate-500">Email</dt><dd class="break-all">@if ($lead->email)<a class="text-indigo-700" href="mailto:{{ $lead->email }}">{{ $lead->email }}</a>@else — @endif</dd></div>
-                <div><dt class="text-slate-500">Company</dt><dd>{{ $lead->company_name }}</dd></div>
-                <div><dt class="text-slate-500">Designation</dt><dd>{{ $lead->designation ?: '—' }}</dd></div>
-                <div><dt class="text-slate-500">Website</dt><dd class="break-all">{{ $lead->website ?: '—' }}</dd></div>
-                <div><dt class="text-slate-500">City</dt><dd>{{ $lead->city ?: '—' }}</dd></div>
-                <div class="sm:col-span-2"><dt class="text-slate-500">Address</dt><dd class="whitespace-pre-line">{{ $lead->address ?: '—' }}</dd></div>
-            </dl>
-        </section>
-
-        <section class="card card-body">
-            <h2 class="card-title mb-3">Enquiry</h2>
-            <dl class="grid gap-x-6 gap-y-3 text-sm sm:grid-cols-2">
-                <div><dt class="text-slate-500">Category</dt><dd>{{ $lead->category?->name ?? '—' }}</dd></div>
-                <div><dt class="text-slate-500">Follow-up date</dt><dd>{{ $lead->follow_up_date?->format('d M Y') ?? '—' }}</dd></div>
-                <div class="sm:col-span-2"><dt class="text-slate-500">Product interest</dt><dd class="whitespace-pre-line">{{ $lead->product_interest ?: '—' }}</dd></div>
-                <div class="sm:col-span-2"><dt class="text-slate-500">Enquiry details</dt><dd class="whitespace-pre-line">{{ $lead->enquiry_details ?: '—' }}</dd></div>
-                <div class="sm:col-span-2"><dt class="text-slate-500">Remarks</dt><dd class="whitespace-pre-line">{{ $lead->remarks ?: '—' }}</dd></div>
+            @php
+                // Older leads may still carry fields that the enquiry form no longer asks for.
+                $extra = array_filter([
+                    'Email' => $lead->email,
+                    'Designation' => $lead->designation,
+                    'Website' => $lead->website,
+                    'City' => $lead->city,
+                    'Address' => $lead->address,
+                    'Category' => $lead->category?->name,
+                    'Product interest' => $lead->product_interest,
+                    'Enquiry details' => $lead->enquiry_details,
+                    'Follow-up date' => $lead->follow_up_date?->format('d M Y'),
+                ]);
+            @endphp
+            <dl class="grid gap-x-6 gap-y-4 sm:grid-cols-2">
+                <div><dt class="text-sm text-slate-600">Name</dt><dd class="font-medium">{{ $lead->name ?: '—' }}</dd></div>
+                <div><dt class="text-sm text-slate-600">Company name</dt><dd class="font-medium">{{ $lead->company_name }}</dd></div>
+                <div><dt class="text-sm text-slate-600">Mobile no.</dt><dd><a class="font-medium text-indigo-700" href="tel:{{ $lead->mobile }}">{{ $lead->displayMobile() }}</a></dd></div>
+                <div class="sm:col-span-2"><dt class="text-sm text-slate-600">Comment</dt><dd class="whitespace-pre-line">{{ $lead->remarks ?: '—' }}</dd></div>
+                @foreach ($extra as $label => $value)
+                    <div><dt class="text-sm text-slate-600">{{ $label }}</dt><dd class="break-words whitespace-pre-line">{{ $value }}</dd></div>
+                @endforeach
             </dl>
         </section>
 

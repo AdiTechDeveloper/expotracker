@@ -66,7 +66,7 @@
                 @forelse ($recent as $lead)
                     <li class="flex items-center justify-between gap-3 px-5 py-2.5 text-sm">
                         <span class="min-w-0">
-                            <a href="{{ route('admin.leads.show', $lead) }}" class="font-medium text-indigo-700 hover:underline">{{ $lead->name }}</a>
+                            <a href="{{ route('admin.leads.show', $lead) }}" class="font-medium text-indigo-700 hover:underline">{{ $lead->displayName() }}</a>
                             <span class="block truncate text-xs text-slate-500">{{ $lead->exhibitor?->company_name }} · {{ $lead->event?->code }}</span>
                         </span>
                         <span class="shrink-0 text-xs text-slate-400">{{ $lead->created_at->diffForHumans() }}</span>

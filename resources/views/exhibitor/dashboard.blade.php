@@ -22,7 +22,7 @@
             <ul class="mt-2 divide-y divide-slate-100">
                 @foreach ($followUps as $lead)
                     <li><a href="{{ route('exhibitor.leads.show', $lead) }}" class="flex items-center justify-between px-5 py-2.5 text-sm hover:bg-slate-50">
-                        <span><span class="font-medium">{{ $lead->name }}</span><span class="block text-xs text-slate-500">{{ $lead->company_name }}</span></span>
+                        <span><span class="font-medium">{{ $lead->displayName() }}</span><span class="block text-xs text-slate-500">{{ $lead->company_name }}</span></span>
                         <x-badge :color="$lead->follow_up_date->isPast() ? 'red' : 'amber'">{{ $lead->follow_up_date->format('d M') }}</x-badge>
                     </a></li>
                 @endforeach
@@ -38,7 +38,7 @@
         <ul class="mt-2 divide-y divide-slate-100">
             @forelse ($recent as $lead)
                 <li><a href="{{ route('exhibitor.leads.show', $lead) }}" class="flex items-center justify-between px-5 py-2.5 text-sm hover:bg-slate-50">
-                    <span class="min-w-0"><span class="font-medium">{{ $lead->name }}</span><span class="block truncate text-xs text-slate-500">{{ $lead->company_name }}</span></span>
+                    <span class="min-w-0"><span class="font-medium">{{ $lead->displayName() }}</span><span class="block truncate text-xs text-slate-500">{{ $lead->company_name }}</span></span>
                     <span class="shrink-0 text-xs text-slate-400">{{ $lead->created_at->diffForHumans() }}</span>
                 </a></li>
             @empty

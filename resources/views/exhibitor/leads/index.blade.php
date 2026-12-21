@@ -44,16 +44,16 @@
                     <a href="{{ route('exhibitor.leads.show', $lead) }}" class="card block p-4 hover:border-indigo-300">
                         <div class="flex items-start justify-between gap-3">
                             <div class="min-w-0">
-                                <div class="truncate font-semibold text-slate-900">{{ $lead->name }}</div>
+                                <div class="truncate font-semibold text-slate-900">{{ $lead->displayName() }}</div>
                                 <div class="truncate text-sm text-slate-600">{{ $lead->company_name }}</div>
                                 <div class="mt-1 text-xs text-slate-500">{{ $lead->displayMobile() }}</div>
                             </div>
                             <div class="shrink-0 text-right">
                                 <x-badge :color="$lead->lead_status->color()">{{ $lead->lead_status->label() }}</x-badge>
-                                <div class="mt-1 text-[11px] text-slate-400">{{ $lead->created_at->format('d M, h:i A') }}</div>
+                                <div class="mt-1 text-xs text-slate-400">{{ $lead->created_at->format('d M, h:i A') }}</div>
                             </div>
                         </div>
-                        <div class="mt-2 flex flex-wrap gap-1.5 text-[11px] text-slate-500">
+                        <div class="mt-2 flex flex-wrap gap-1.5 text-xs text-slate-500">
                             <span class="rounded bg-slate-100 px-1.5 py-0.5">{{ $lead->event?->name }}</span>
                             <span class="rounded bg-slate-100 px-1.5 py-0.5 font-mono">{{ $lead->reference_no }}</span>
                             @if ($lead->source === \App\Enums\LeadSource::VcardScan)<span class="rounded bg-indigo-50 px-1.5 py-0.5 text-indigo-700">V-Card</span>@endif

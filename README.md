@@ -52,7 +52,7 @@ php artisan serve
 php artisan queue:work            # in a second terminal (WhatsApp + large exports)
 ```
 
-Log in at `http://localhost:8000/login` with `SUPER_ADMIN_EMAIL` (or `SUPER_ADMIN_USERNAME`) and `SUPER_ADMIN_PASSWORD`. At first login you must set up two-factor authentication with an authenticator app.
+Log in at `http://localhost:8000/login` with `SUPER_ADMIN_EMAIL` (or `SUPER_ADMIN_USERNAME`) and `SUPER_ADMIN_PASSWORD`. Two-factor authentication is optional: turn it on (recommended) under **Security & password** with an authenticator app.
 
 With `SEED_DEMO_DATA=true` (local only), `php artisan db:seed` also creates a demo exhibitor at a demo event, with sample leads:
 
@@ -83,7 +83,7 @@ It is safe to run again: existing records are never overwritten.
 |---|---|
 | `APP_TIMEZONE` | Default `Asia/Kolkata`. All dates are shown in this timezone. |
 | `SUPER_ADMIN_NAME/USERNAME/EMAIL/PASSWORD` | The first super admin. Never hard-coded. Remove the password from `.env` after the first login. |
-| `REQUIRE_ADMIN_2FA` | `true` (default): super admins must use TOTP 2FA. |
+| `REQUIRE_ADMIN_2FA` | `false` (default): each super admin can turn TOTP 2FA on or off on the **Security** page. `true` makes it mandatory. |
 | `SESSION_ENCRYPT`, `SESSION_SECURE_COOKIE` | Set both to `true` in production. |
 | `SESSION_IDLE_TIMEOUT` | Logout after this many idle minutes (default 30). |
 | `DEFAULT_PHONE_REGION` | `IN`: numbers without a country code get +91. Numbers are stored in E.164 format. |
@@ -197,7 +197,7 @@ Card photos are resized to at most 1600 px and stored on the private disk. OCR f
 **Exhibitor** (mobile-first, `/exhibitor`):
 
 1. Pick the event at the top. Only that exhibitor's events are listed.
-2. **New lead**: scan a card (camera), check the fields, add voice notes, then save. A duplicate warning appears before saving if the visitor already exists.
+2. **New lead**: the form has **Name**, **Company name**, **Mobile no.** and **Comment**, plus voice recording. Only company name and mobile are required. A card scan (camera) can fill the fields. A duplicate warning appears before saving if the visitor already exists.
 3. **My leads**: search, follow-ups, notes, and **Export Excel** if the admin allowed it.
 
 ## Old leads from the previous lead form
@@ -220,7 +220,7 @@ php artisan expotrack:import-legacy-leads {participation_id}
   - username or email
   - progressive lockout (1/5/15/60 minutes)
   - rate limits
-  - TOTP 2FA for super admins
+  - optional TOTP 2FA (can be made mandatory with `REQUIRE_ADMIN_2FA=true`)
   - idle timeout
   - password confirmation before sensitive actions (deleting, credentials, WhatsApp accounts, settings, bulk export)
 - Security headers include a strict CSP with nonces and no `unsafe-eval` (this is why the Alpine CSP build is used).
@@ -232,7 +232,7 @@ php artisan expotrack:import-legacy-leads {participation_id}
 - [ ] `APP_ENV=production`, `APP_DEBUG=false`, `APP_URL=https://…`, and a unique `APP_KEY` (**keep a backup**: it encrypts the WhatsApp tokens).
 - [ ] HTTPS enabled. `SESSION_SECURE_COOKIE=true`, `SESSION_ENCRYPT=true`.
 - [ ] MySQL credentials set. `php artisan expotrack:install` has been run.
-- [ ] `SUPER_ADMIN_*` set. After the first login and 2FA setup, remove `SUPER_ADMIN_PASSWORD` from `.env`.
+- [ ] `SUPER_ADMIN_*` set. After the first login, remove `SUPER_ADMIN_PASSWORD` from `.env`.
 - [ ] Queue worker or cron is running (see above). Check that `jobs` and `failed_jobs` stay small.
 - [ ] WhatsApp default account tested: **Test connection**, then **Send test message**.
 - [ ] OCR engine key set and a card scan tested on a phone.

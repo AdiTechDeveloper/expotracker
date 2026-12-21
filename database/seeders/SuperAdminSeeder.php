@@ -35,6 +35,6 @@ class SuperAdminSeeder extends Seeder
             'must_change_password' => false,
         ]);
 
-        $this->command?->info("Super admin created: {$cfg['email']} (set up 2FA on first login).");
+        $this->command?->info("Super admin created: {$cfg['email']}. Two-factor authentication can be turned on under Security.");
     }
 }

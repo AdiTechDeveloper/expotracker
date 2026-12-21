@@ -28,8 +28,9 @@ return [
     ],
 
     'security' => [
-        // TOTP two-factor authentication is mandatory for super admins.
-        'require_admin_2fa' => (bool) env('REQUIRE_ADMIN_2FA', true),
+        // Optional by default: each super admin can turn TOTP 2FA on or off on the
+        // Security page. Set REQUIRE_ADMIN_2FA=true to make it mandatory.
+        'require_admin_2fa' => (bool) env('REQUIRE_ADMIN_2FA', false),
         // Log out after this many minutes without any request.
         'idle_timeout_minutes' => (int) env('SESSION_IDLE_TIMEOUT', 30),
         // Progressive lockout (minutes) applied after every 5 failed logins.

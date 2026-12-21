@@ -21,7 +21,7 @@ class WhatsAppMessageController extends Controller
 
         $status = WhatsAppMessageStatus::tryFrom((string) $request->input('status'));
         $messages = WhatsAppMessage::query()
-            ->with(['lead:id,name,reference_no', 'exhibitor:id,company_name', 'event:id,name,code', 'account:id,name', 'template:id,name'])
+            ->with(['lead:id,name,company_name,reference_no', 'exhibitor:id,company_name', 'event:id,name,code', 'account:id,name', 'template:id,name'])
             ->when($status, fn ($q) => $q->where('status', $status))
             ->when($request->filled('exhibitor_id'), fn ($q) => $q->where('exhibitor_id', $request->integer('exhibitor_id')))
             ->when($request->filled('event_id'), fn ($q) => $q->where('event_id', $request->integer('event_id')))

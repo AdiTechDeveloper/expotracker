@@ -57,7 +57,7 @@ class LeadRequest extends FormRequest
 
         return [
             'participation_id' => [$creating ? 'required' : 'prohibited', 'integer'],
-            'name' => ['required', 'string', 'min:2', 'max:100'],
+            'name' => ['nullable', 'string', 'max:100'],
             'mobile' => ['required', 'string', 'max:20', new PhoneNumber],
             'email' => ['nullable', 'email:rfc', 'max:150'],
             'company_name' => ['required', 'string', 'max:150'],
@@ -84,7 +84,6 @@ class LeadRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'name.required' => 'Visitor name is required.',
             'mobile.required' => 'Mobile number is required.',
             'company_name.required' => 'Company name is required.',
             'voice_notes.*.max' => 'A voice note is larger than the allowed size.',

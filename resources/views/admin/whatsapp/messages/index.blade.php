@@ -45,7 +45,7 @@
                             <td class="whitespace-nowrap text-xs">{{ $m->created_at->format('d M, h:i A') }}</td>
                             <td>
                                 @if ($m->lead)
-                                    <a href="{{ route('admin.leads.show', $m->lead) }}" class="text-indigo-700 hover:underline">{{ $m->lead->name }}</a>
+                                    <a href="{{ route('admin.leads.show', $m->lead) }}" class="text-indigo-700 hover:underline">{{ $m->lead->displayName() }}</a>
                                     <div class="font-mono text-xs text-slate-500">{{ $m->lead->reference_no }}</div>
                                 @else — @endif
                             </td>

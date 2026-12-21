@@ -38,9 +38,9 @@
                     @foreach ($leads as $lead)
                         <tr>
                             <td>
-                                <a href="{{ route('admin.leads.show', $lead) }}" class="font-semibold text-indigo-700 hover:underline">{{ $lead->name }}</a>
+                                <a href="{{ route('admin.leads.show', $lead) }}" class="font-semibold text-indigo-700 hover:underline">{{ $lead->displayName() }}</a>
                                 <div class="text-xs text-slate-500">{{ $lead->company_name }} · {{ $lead->displayMobile() }}</div>
-                                <div class="font-mono text-[11px] text-slate-400">{{ $lead->reference_no }}</div>
+                                <div class="font-mono text-xs text-slate-400">{{ $lead->reference_no }}</div>
                             </td>
                             <td>{{ $lead->event?->name }}<div class="text-xs text-slate-500">{{ $lead->exhibitor?->company_name }} · Stall {{ $lead->participation?->stall_number }}</div></td>
                             <td>{{ $lead->source->label() }}</td>
