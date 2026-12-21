@@ -56,6 +56,12 @@ class FortifyServiceProvider extends ServiceProvider
             return $user;
         });
 
+        // "Confirm password" (before 2FA setup and sensitive actions): check the current
+        // user's hash directly. The default looks up users by the virtual `login` field.
+        Fortify::confirmPasswordsUsing(function (User $user, ?string $password) {
+            return $password !== null && $password !== '' && Hash::check($password, $user->password) && $user->canLogIn();
+        });
+
         Fortify::authenticateThrough(fn () => [
             EnsureLoginIsNotLockedOut::class,
             CanonicalizeUsername::class,

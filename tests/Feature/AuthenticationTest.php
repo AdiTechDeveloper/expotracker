@@ -193,4 +193,16 @@ class AuthenticationTest extends TestCase
         $this->get('/forgot-password')->assertOk();
         $this->post('/forgot-password', ['email' => 'nobody@example.com'])->assertSessionHasErrors('email');
     }
+
+    public function test_admin_can_confirm_password_and_enable_two_factor(): void
+    {
+        $admin = \App\Models\User::factory()->withoutTwoFactor()->create();
+
+        // Wrong password is rejected, right one is accepted (no lookup by the virtual "login" field).
+        $this->actingAs($admin)->post('/user/confirm-password', ['password' => 'wrong'])->assertSessionHasErrors('password');
+        $this->actingAs($admin)->post('/user/confirm-password', ['password' => 'Password@123'])->assertSessionHasNoErrors();
+
+        $this->actingAs($admin)->post('/user/two-factor-authentication')->assertSessionHasNoErrors();
+        $this->assertNotNull($admin->fresh()->two_factor_secret);
+    }
 }
