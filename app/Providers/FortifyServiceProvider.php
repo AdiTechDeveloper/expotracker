@@ -34,6 +34,7 @@ class FortifyServiceProvider extends ServiceProvider
         Fortify::resetPasswordView(fn (Request $request) => view('auth.reset-password', ['request' => $request]));
         Fortify::twoFactorChallengeView(fn () => view('auth.two-factor-challenge'));
         Fortify::confirmPasswordView(fn () => view('auth.confirm-password'));
+        $this->app->singleton(\Laravel\Fortify\Contracts\PasswordConfirmedResponse::class, \App\Http\Responses\PasswordConfirmedResponse::class);
 
         // Log in with username OR email. Inactive users / exhibitors get the same
         // generic error as a wrong password, so nothing leaks about the account.

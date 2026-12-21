@@ -27,10 +27,10 @@ class RequirePasswordConfirmation
         }
 
         $request->session()->put('url.intended', $request->isMethod('GET') ? $request->fullUrl() : url()->previous());
+        if (! $request->isMethod('GET')) {
+            $request->session()->put('password_confirm.repeat_action', true);
+        }
 
-        return redirect()->route('password.confirm')->with(
-            'warning',
-            $request->isMethod('GET') ? 'Please confirm your password to continue.' : 'Please confirm your password, then repeat the action.'
-        );
+        return redirect()->route('password.confirm');
     }
 }

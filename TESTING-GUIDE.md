@@ -157,8 +157,12 @@ Template theek karne ke liye **WhatsApp templates** me jaayein.
 **Extra check:** isi event me kisi doosre exhibitor ko bhi `A-12` dene ki koshish karein. Error aana chahiye, kyunki ek event me ek stall number ek hi company ka ho sakta hai.
 
 #### Test 7: Exhibitor ka login banana
-1. Exhibitor page par right side **Login** box me **Generate login** dabayein (password confirm karna pad sakta hai).
-2. Upar peele (yellow) box me **Username** aur **Temporary password** dikhenge. Dono **Copy** karke kahin likh lein.
+1. Exhibitor page par right side **Login** box me **Generate login** dabayein.
+2. Ek **"Security check"** page aayega. Yahan **aapka apna (super admin ka) login password** daalna hai, wahi jisse aap abhi login hain. Ye exhibitor ka password **nahi** hai. Phir **Confirm** dabayein.
+3. Aap wapas exhibitor page par aayenge, aur upar hara message dikhega: *"Password confirmed. Now press the same button again…"*. Ab **Generate login dobara** dabayein.
+4. Upar peele (yellow) box me **Username** aur **Temporary password** dikhenge. Dono **Copy** karke kahin likh lein.
+
+> Security check 15 minute me ek hi baar aata hai. Uske baad delete, settings ya WhatsApp account save jaise kaam bina password ke ho jayenge.
 
 **Kya hona chahiye:** ye details **sirf ek baar** dikhti hain. Page refresh karne par gayab ho jayengi. Bhool jayein to **Reset password** se naya password banta hai.
 

@@ -184,4 +184,25 @@ class AdminManagementTest extends TestCase
         $this->confirmed()->delete(route('admin.categories.destroy', $cat));
         $this->assertModelMissing($cat);
     }
+
+    public function test_full_confirm_then_generate_login_flow_in_the_browser(): void
+    {
+        $ex = Exhibitor::factory()->create();
+        $page = route('admin.exhibitors.show', $ex);
+
+        // 1. Press "Generate login": first a security check for the ADMIN's own password.
+        $this->actingAs($this->admin)->from($page)->post(route('admin.exhibitors.credentials', $ex))
+            ->assertRedirect(route('password.confirm'));
+        $this->get(route('password.confirm'))->assertOk()->assertSee('your own login password')->assertSee('not</strong> the exhibitor', false);
+
+        // 2. Admin types their own password: back to the exhibitor page, told to press the button again.
+        $this->post(route('password.confirm'), ['password' => 'Password@123'])
+            ->assertRedirect($page)->assertSessionHas('status', fn ($m) => str_contains($m, 'press the same button again'));
+
+        // 3. Press it again: the exhibitor's username + temporary password are shown once.
+        $this->from($page)->post(route('admin.exhibitors.credentials', $ex))->assertRedirect($page)->assertSessionHas('generated_credentials');
+        $password = session('generated_credentials')['password'];
+        $this->get($page)->assertOk()->assertSee('Temporary password')->assertSee($password);
+        $this->get($page)->assertOk()->assertDontSee($password); // shown only once
+    }
 }
