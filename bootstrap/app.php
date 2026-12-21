@@ -4,6 +4,7 @@ use App\Http\Middleware\EnsureAdminTwoFactor;
 use App\Http\Middleware\EnsurePasswordIsChanged;
 use App\Http\Middleware\EnsureRole;
 use App\Http\Middleware\EnsureUserIsActive;
+use App\Http\Middleware\RequirePasswordConfirmation;
 use App\Http\Middleware\SecurityHeaders;
 use App\Http\Middleware\SessionIdleTimeout;
 use Illuminate\Foundation\Application;
@@ -23,6 +24,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->alias([
             'role' => EnsureRole::class,
             'active' => EnsureUserIsActive::class,
+            'password.confirm' => RequirePasswordConfirmation::class,
             'idle' => SessionIdleTimeout::class,
             'password.changed' => EnsurePasswordIsChanged::class,
             '2fa.admin' => EnsureAdminTwoFactor::class,

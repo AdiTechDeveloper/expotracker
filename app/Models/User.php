@@ -119,9 +119,10 @@ class User extends Authenticatable
         }
 
         if ($this->isExhibitor()) {
-            $exhibitor = $this->exhibitor;
+            // Always read fresh: an admin may have just deactivated or deleted the exhibitor.
+            $exhibitor = $this->exhibitor()->first();
 
-            return $exhibitor !== null && $exhibitor->is_active && ! $exhibitor->trashed();
+            return $exhibitor !== null && $exhibitor->is_active;
         }
 
         return $this->isSuperAdmin();
