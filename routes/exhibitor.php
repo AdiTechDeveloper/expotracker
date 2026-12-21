@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\DuplicateCheckController;
 use App\Http\Controllers\Exhibitor;
+use App\Http\Controllers\OcrController;
 use Illuminate\Support\Facades\Route;
 
 Route::middleware(['auth', 'auth.session', 'password.changed', 'role:exhibitor'])
@@ -9,6 +10,8 @@ Route::middleware(['auth', 'auth.session', 'password.changed', 'role:exhibitor']
         Route::get('/', [Exhibitor\DashboardController::class, 'index'])->name('dashboard');
         Route::post('context', [Exhibitor\EventContextController::class, 'update'])->name('context');
         Route::get('profile', Exhibitor\ProfileController::class)->name('profile');
+
+        Route::post('ocr', OcrController::class)->middleware('throttle:ocr')->name('ocr');
 
         Route::get('leads', [Exhibitor\LeadController::class, 'index'])->name('leads.index');
         Route::get('leads/create', [Exhibitor\LeadController::class, 'create'])->name('leads.create');

@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Auth\ChangePasswordController;
 use App\Http\Controllers\Auth\SecurityController;
+use App\Http\Controllers\CardImageController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\LeadFollowupController;
 use App\Http\Controllers\MediaController;
@@ -24,6 +25,7 @@ Route::middleware(['auth', 'auth.session'])->group(function () {
 
         // Shared lead actions (authorized by LeadPolicy; exhibitors only reach their own leads).
         Route::post('/leads/{lead}/followups', [LeadFollowupController::class, 'store'])->name('leads.followups.store');
+        Route::get('/leads/{lead}/card-image', CardImageController::class)->name('leads.card-image');
 
         // Private media (logos, banners), authorized per request.
         Route::get('/media/exhibitors/{exhibitor}/logo', [MediaController::class, 'exhibitorLogo'])->name('media.exhibitor-logo');

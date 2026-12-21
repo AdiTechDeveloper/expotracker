@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Admin;
 use App\Http\Controllers\DuplicateCheckController;
+use App\Http\Controllers\OcrController;
 use Illuminate\Support\Facades\Route;
 
 Route::middleware(['auth', 'auth.session', 'password.changed', 'role:super_admin', '2fa.admin'])
@@ -35,6 +36,7 @@ Route::middleware(['auth', 'auth.session', 'password.changed', 'role:super_admin
             ->middleware('password.confirm')->name('categories.destroy');
 
         // Leads
+        Route::post('ocr', OcrController::class)->middleware('throttle:ocr')->name('ocr');
         Route::get('leads', [Admin\LeadController::class, 'index'])->name('leads.index');
         Route::get('leads/create', [Admin\LeadController::class, 'create'])->name('leads.create');
         Route::post('leads', [Admin\LeadController::class, 'store'])->middleware('throttle:leads')->name('leads.store');
