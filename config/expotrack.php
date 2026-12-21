@@ -17,6 +17,9 @@ return [
     // Default region for phone numbers without a country code.
     'default_region' => env('DEFAULT_PHONE_REGION', 'IN'),
 
+    // Local only: `db:seed` also creates demo events, exhibitors and leads.
+    'seed_demo' => (bool) env('SEED_DEMO_DATA', false),
+
     'super_admin' => [
         'name' => env('SUPER_ADMIN_NAME', 'Super Admin'),
         'username' => env('SUPER_ADMIN_USERNAME', 'superadmin'),

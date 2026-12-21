@@ -46,7 +46,7 @@ php artisan key:generate
 
 # Edit .env: DB_*, SUPER_ADMIN_EMAIL, SUPER_ADMIN_PASSWORD, WHATSAPP_*, GEMINI_API_KEY
 
-php artisan migrate --seed        # local: also creates demo data
+php artisan migrate --seed        # add SEED_DEMO_DATA=true to .env for demo data
 npm run dev                       # or: npm run build
 php artisan serve
 php artisan queue:work            # in a second terminal (WhatsApp + large exports)
@@ -54,7 +54,7 @@ php artisan queue:work            # in a second terminal (WhatsApp + large expor
 
 Log in at `http://localhost:8000/login` with `SUPER_ADMIN_EMAIL` (or `SUPER_ADMIN_USERNAME`) and `SUPER_ADMIN_PASSWORD`. At first login you must set up two-factor authentication with an authenticator app.
 
-When `APP_ENV=local`, the seeders also create a demo exhibitor at a demo event, with sample leads:
+With `SEED_DEMO_DATA=true` (local only), `php artisan db:seed` also creates a demo exhibitor at a demo event, with sample leads:
 
 - Username: `demo.exhibitor`
 - Password: `Demo@12345` (you will be asked to change it)

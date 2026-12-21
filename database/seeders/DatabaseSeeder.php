@@ -14,7 +14,8 @@ class DatabaseSeeder extends Seeder
             WhatsAppDefaultSeeder::class,
         ]);
 
-        if (app()->environment(['local', 'development'])) {
+        // Demo data only on request: SEED_DEMO_DATA=true (and never in production).
+        if (config('expotrack.seed_demo') && ! app()->environment('production')) {
             $this->call(DemoSeeder::class);
         }
     }
