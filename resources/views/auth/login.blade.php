@@ -6,7 +6,7 @@
         @csrf
         <x-form.input name="login" label="Username or email" required autofocus autocomplete="username" autocapitalize="none" />
         <x-form.input name="password" type="password" label="Password" required autocomplete="current-password" />
-        <button class="btn btn-primary btn-lg w-full">Log in</button>
+        <button class="btn btn-primary btn-lg w-full">Save</button>
     </form>
 
     <div class="mt-5 text-center text-sm">
