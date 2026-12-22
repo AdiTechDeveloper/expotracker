@@ -22,7 +22,14 @@ class AuthenticationTest extends TestCase
 
     public function test_login_page_renders(): void
     {
-        $this->get('/login')->assertOk()->assertSee('Username or email');
+        $this->get('/login')->assertOk()
+            ->assertSee('Username or email')
+            ->assertSee('rel="icon" type="image/png" href="http://localhost/theaditech_favicon.png"', false)
+            ->assertSee('expotracker_logo.png', false)
+            ->assertSee('width: min(14rem, 80vw)', false)
+            ->assertSee('theaditech_logo.svg', false)
+            ->assertSee('max-width: 10rem', false)
+            ->assertSee('https://theaditech.com', false);
     }
 
     public function test_guest_is_redirected_to_login(): void

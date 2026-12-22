@@ -141,10 +141,24 @@ class ExportAndDashboardTest extends TestCase
         Lead::factory()->count(3)->forParticipation($this->stall)->create();
 
         foreach (['admin.dashboard', 'admin.reports.index', 'admin.exports.index', 'admin.settings.edit', 'admin.activity.index', 'admin.users.index'] as $route) {
-            $this->actingAs($this->admin)->get(route($route))->assertOk();
+            $response = $this->actingAs($this->admin)->get(route($route))->assertOk();
+            if ($route === 'admin.dashboard') {
+                $response->assertSee('expotracker_logo.png', false)
+                    ->assertSee('width: 9rem', false)
+                    ->assertSee('width: 10rem', false)
+                    ->assertSee('theaditech_logo.svg', false)
+                    ->assertSee('max-width: 10rem', false)
+                    ->assertSee('https://theaditech.com', false);
+            }
         }
         $this->actingAs($this->admin)->get(route('admin.dashboard', ['from' => 'garbage', 'to' => '2026-01-01']))->assertOk();
-        $this->actingAs($this->exhibitorUser)->get(route('exhibitor.dashboard'))->assertOk()->assertSee('Capture a new lead');
+        $this->actingAs($this->exhibitorUser)->get(route('exhibitor.dashboard'))
+            ->assertOk()
+            ->assertSee('Capture a new lead')
+            ->assertSee('expotracker_logo.png', false)
+            ->assertSee('width: 4rem', false)
+            ->assertSee('theaditech_logo.svg', false)
+            ->assertSee('https://theaditech.com', false);
 
         // Exhibitors never reach admin pages.
         foreach (['admin.dashboard', 'admin.reports.index', 'admin.settings.edit', 'admin.activity.index', 'admin.users.index'] as $route) {

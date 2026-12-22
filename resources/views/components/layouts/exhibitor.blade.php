@@ -12,9 +12,10 @@
     ];
 @endphp
 <x-layouts.base :title="$title">
-<div class="min-h-full pb-24">
+<div class="min-h-full flex-1 pb-24">
     <header class="sticky top-0 z-30 border-b border-slate-200 bg-white text-slate-900 shadow-sm">
         <div class="mx-auto flex max-w-3xl items-center gap-3 px-4 py-3">
+            <img src="{{ asset('expotracker_logo.png') }}" alt="{{ config('expotrack.brand') }}" class="h-auto w-16 max-w-16 shrink-0 object-contain" style="max-height: 1.5rem; width: 4rem;">
             <div class="min-w-0 flex-1">
                 <div class="truncate text-sm font-bold">{{ auth()->user()?->exhibitor?->company_name ?? config('expotrack.brand') }}</div>
                 @if ($current)
