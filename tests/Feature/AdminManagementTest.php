@@ -29,6 +29,11 @@ class AdminManagementTest extends TestCase
 
     public function test_admin_can_create_an_event(): void
     {
+        $this->actingAs($this->admin)->get(route('admin.events.create'))
+            ->assertOk()
+            ->assertSee('placeholder="Enter event name"', false)
+            ->assertSee('placeholder="Enter venue"', false);
+
         $this->actingAs($this->admin)->post(route('admin.events.store'), [
             'name' => 'Build India 2026', 'code' => 'bi26', 'venue' => 'Helipad', 'city' => 'Gandhinagar',
             'start_date' => '2026-12-20', 'end_date' => '2026-12-23', 'status' => 'active',

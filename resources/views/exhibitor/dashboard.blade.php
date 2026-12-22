@@ -1,8 +1,21 @@
 <x-layouts.exhibitor title="Dashboard">
-    <x-page-header title="Hello, {{ auth()->user()->name }}"
-                   :subtitle="$participation ? $participation->event?->name.' · Stall '.$participation->stall_number : 'Your leads at a glance'" />
-
-    <a href="{{ route('exhibitor.leads.create') }}" class="btn btn-primary mb-4 w-full py-3 text-base">+ Capture a new lead</a>
+    <section class="relative isolate mb-5 overflow-hidden rounded-3xl border border-indigo-100 bg-gradient-to-br from-white via-white to-indigo-50 p-5 text-slate-900 shadow-lg shadow-indigo-950/5 sm:p-6">
+        <div class="pointer-events-none absolute -top-20 -right-16 -z-10 size-64 rounded-full bg-indigo-200/50 blur-3xl" aria-hidden="true"></div>
+        <p class="text-xs font-bold tracking-[0.16em] text-indigo-700 uppercase">ExpoTrack · Visitor follow-up</p>
+        <h1 class="mt-2 text-2xl font-bold tracking-tight">Hello, {{ auth()->user()->name }}!</h1>
+        <p class="mt-1 text-sm text-slate-600">
+            @if ($participation)
+                {{ $participation->event?->name }} · Stall {{ $participation->stall_number }}
+            @else
+                Enter your visitor's details here.
+            @endif
+        </p>
+        <p class="mt-3 max-w-xl text-sm text-slate-600">Save the company and phone number to make follow-up easier.</p>
+        <a href="{{ route('exhibitor.leads.create') }}" class="mt-5 inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-indigo-600 to-violet-600 px-5 py-3 text-base font-bold text-white shadow-md shadow-indigo-900/10 transition hover:from-indigo-700 hover:to-violet-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600 sm:w-auto">
+            <span aria-hidden="true">+</span> Capture a new lead
+        </a>
+        <p class="mt-2 text-xs text-slate-500">Tap here to save visitor details.</p>
+    </section>
 
     <div class="mb-4 grid grid-cols-2 gap-3">
         <x-stat label="Today" :value="number_format($totals['today'])" />

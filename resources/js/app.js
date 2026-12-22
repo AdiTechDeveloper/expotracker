@@ -16,6 +16,40 @@ Alpine.data('toggle', (initial = false) => ({
     toggle() { this.open = !this.open; },
     close() { this.open = false; },
 }));
+Alpine.data('adminSidebar', () => ({
+    open: false,
+    collapsed: false,
+    get asideClass() {
+        if (this.open) return 'translate-x-0';
+        return this.collapsed ? '-translate-x-full' : '-translate-x-full lg:translate-x-0';
+    },
+    get contentClass() {
+        return this.collapsed ? 'lg:pl-0' : 'lg:pl-64';
+    },
+    toggle() {
+        this.collapsed = false;
+        this.open = ! this.open;
+    },
+    close() {
+        this.open = false;
+    },
+    init() {
+        try { this.collapsed = window.localStorage.getItem('adminSidebarCollapsed') === '1'; } catch (e) { /* storage blocked */ }
+    },
+    remember() {
+        try { window.localStorage.setItem('adminSidebarCollapsed', this.collapsed ? '1' : '0'); } catch (e) { /* storage blocked */ }
+    },
+    hideSidebar() {
+        this.collapsed = true;
+        this.open = false;
+        this.remember();
+    },
+    showSidebar() {
+        this.collapsed = false;
+        this.open = window.innerWidth < 1024;
+        this.remember();
+    },
+}));
 
 Alpine.start();
 

@@ -29,7 +29,10 @@
         @if (! empty($ocrUrl))
             <section class="card card-body">
                 <div class="flex items-center justify-between">
-                    <h2 class="card-title">Scan visiting card</h2>
+                    <div>
+                        <h2 class="card-title">Scan visiting card</h2>
+                        <p class="mt-1 text-sm text-slate-600">The photo will be used to fill in the details. Review them before saving.</p>
+                    </div>
                     <span class="text-xs text-slate-400" x-show="cardToken" x-cloak>Card attached</span>
                 </div>
                 <div class="mt-3 grid grid-cols-2 gap-2">
@@ -129,7 +132,7 @@
                 <button class="btn btn-primary btn-lg w-full" x-bind:disabled="submitting">
                     <span x-text="submitLabel">Save lead</span>
                 </button>
-                <p class="mt-1 text-center text-xs text-slate-400">Company name and mobile no. are required.</p>
+                <p class="mt-1 text-center text-xs text-slate-500">Company name and mobile number are required. All other details are optional.</p>
             </div>
         </div>
     </form>

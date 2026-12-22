@@ -50,7 +50,7 @@
                     @csrf
                     <div>
                         <label for="code" class="label">2. Enter the 6-digit code</label>
-                        <input id="code" name="code" inputmode="numeric" autocomplete="one-time-code" class="input max-w-48" required>
+                        <input id="code" name="code" inputmode="numeric" autocomplete="one-time-code" class="input max-w-48" placeholder="Enter 6-digit code" required>
                         @if ($errors->confirmTwoFactorAuthentication->has('code'))
                             <p class="field-error">{{ $errors->confirmTwoFactorAuthentication->first('code') }}</p>
                         @endif

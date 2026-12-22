@@ -50,7 +50,7 @@ final class Phone
 
     private static function parse(?string $raw, ?string $region = null): ?PhoneNumber
     {
-        // Devanagari digits (०-९) -> ASCII, as the original form supported.
+        // Normalize supported Indic digits to ASCII before parsing.
         $raw = preg_replace_callback('/[\x{0966}-\x{096F}]/u', fn ($m) => (string) (mb_ord($m[0]) - 0x0966), (string) $raw);
         $raw = trim($raw);
         if ($raw === '' || ! preg_match('/\d/', $raw)) {

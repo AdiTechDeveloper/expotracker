@@ -13,12 +13,12 @@
 @endphp
 <x-layouts.base :title="$title">
 <div class="min-h-full pb-24">
-    <header class="sticky top-0 z-30 bg-indigo-950 text-white shadow">
+    <header class="sticky top-0 z-30 border-b border-slate-200 bg-white text-slate-900 shadow-sm">
         <div class="mx-auto flex max-w-3xl items-center gap-3 px-4 py-3">
             <div class="min-w-0 flex-1">
                 <div class="truncate text-sm font-bold">{{ auth()->user()?->exhibitor?->company_name ?? config('expotrack.brand') }}</div>
                 @if ($current)
-                    <div class="truncate text-xs text-indigo-200">Stall {{ $current->stall_number }}{{ $current->hall ? ' · '.$current->hall : '' }}</div>
+                    <div class="truncate text-xs text-slate-500">Stall {{ $current->stall_number }}{{ $current->hall ? ' · '.$current->hall : '' }}</div>
                 @endif
             </div>
             @if ($participations->count() > 0 && Route::has('exhibitor.context'))
@@ -26,7 +26,7 @@
                     @csrf
                     <label for="ctx" class="sr-only">Event</label>
                     <select id="ctx" name="participation_id" data-autosubmit
-                            class="w-full truncate rounded-lg border-0 bg-white/10 py-1.5 pr-7 pl-2 text-xs font-medium text-white focus:ring-2 focus:ring-white/40">
+                            class="w-full truncate rounded-lg border-0 bg-indigo-50 py-1.5 pr-7 pl-2 text-xs font-medium text-indigo-900 focus:ring-2 focus:ring-indigo-300">
                         @foreach ($participations as $p)
                             <option value="{{ $p->id }}" class="text-slate-900" @selected($current?->id === $p->id)>{{ $p->event->name }}</option>
                         @endforeach
@@ -42,7 +42,7 @@
         {{ $slot }}
     </main>
 
-    <nav class="fixed inset-x-0 bottom-0 z-30 border-t border-slate-200 bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur">
+    <nav class="fixed inset-x-0 bottom-0 z-30 border-t border-slate-200 bg-white/95 pb-[env(safe-area-inset-bottom)] shadow-[0_-8px_30px_-20px_rgba(15,23,42,0.35)] backdrop-blur">
         <div class="mx-auto grid max-w-3xl grid-cols-4">
             @foreach ($tabs as [$label, $route, $pattern, $icon])
                 @if (Route::has($route))
@@ -52,7 +52,7 @@
                         'text-slate-500' => ! request()->routeIs($pattern),
                     ])>
                         <svg class="size-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="{{ $icon }}"/></svg>
-                        {{ $label }}
+                        {{ $label === 'New lead' ? 'Capture' : ($label === 'My leads' ? 'My visitors' : $label) }}
                     </a>
                 @endif
             @endforeach

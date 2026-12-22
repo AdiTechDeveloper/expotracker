@@ -1,94 +1,94 @@
-# ExpoTrack: Pura flow aur testing guide (shuru se)
+# ExpoTrack: End-to-End Workflow and Testing Guide
 
-Is guide me ek example ke saath shuru se aakhir tak dikhaya gaya hai ki system kaise chalta hai aur use step-by-step kaise test karna hai. Har step me likha hai **kya karna hai** aur **kya hona chahiye**. Agar result alag aaye, to wo bug hai: us step ka number aur screenshot note kar lein.
+This guide walks through the complete ExpoTrack workflow and explains how to test it with example data. Each step describes what to do and what to expect. If the result differs, record the step number and take a screenshot to help reproduce the issue.
 
 ---
 
-## 1. ExpoTrack kya hai? (ek line me)
+## 1. What is ExpoTrack?
 
-Exhibition me har company ke stall par visitor aate hain. ExpoTrack se stall wala visitor ki details **mobile par 10 second me save** karta hai. Save hote hi visitor ko **WhatsApp par thank-you message** chala jaata hai. Organiser (Super Admin) sab events, companies aur leads ek jagah dekhta hai.
+At an exhibition, each company's stall receives visitors. ExpoTrack lets the stall team save visitor details on a phone in a few seconds. After a lead is saved, the visitor can automatically receive a thank-you message on WhatsApp. The organiser (Super Admin) can view events, companies, leads, reports, and exports in one place.
 
-## 2. Kaun kya karta hai
+## 2. User roles
 
-| Kaun | Kahan login karta hai | Kya karta hai |
+| Role | Sign-in page | What they can do |
 |---|---|---|
-| **Super Admin** (organiser, yaani aap) | `/login`, phir `/admin` | Events banata hai, exhibitors (companies) banata hai, unhe stall deta hai, login deta hai, WhatsApp set karta hai, saare leads, reports aur Excel dekhta hai |
-| **Admin users** (aapki team ke log) | Same, `/admin` | Ye bhi **Super Admin** hi hote hain, jaise aapka office staff ya manager. Inke paas bhi poori access hoti hai. Har insaan ka apna alag login hota hai, taaki Activity log me pata chale kisne kya kiya. Kisi ko hatana ho to uska login band (Deactivate) kar sakte hain, aapka apna login safe rehta hai |
-| **Exhibitor** (stall wali company) | `/login`, phir `/exhibitor` (mobile par) | Apne stall par aaye visitors ki lead save karta hai, voice note record karta hai, apne leads dekhta hai |
-| **Visitor** | Login nahi karta | Bas WhatsApp par thank-you message paata hai |
+| **Super Admin** (organiser) | `/login`, then `/admin` | Create events and exhibitors, assign stalls, set up exhibitor logins and WhatsApp, and view leads, reports, and Excel exports |
+| **Admin users** (team members) | `/login`, then `/admin` | Have the same Super Admin access. Each person has an individual login so the Activity history shows who performed each action. An admin can be deactivated without affecting your own login. |
+| **Exhibitor** (company at a stall) | `/login`, then `/exhibitor` on a phone | Save leads for visitors at their stall, record voice notes, and view their own leads |
+| **Visitor** | No login | Receives a thank-you message on WhatsApp |
 
-> Ek exhibitor ko **sirf apne** leads dikhte hain. Dusri company ka data wo kisi bhi tarah nahi dekh sakta.
+> An exhibitor can only view its own leads. It cannot access another company's data.
 
-## 3. Pura flow ek nazar me
+## 3. Workflow overview
 
 ```
- SUPER ADMIN                                   EXHIBITOR (mobile)                 VISITOR
- ───────────                                   ──────────────────                 ───────
- 1. Event banaya (Active)
- 2. Exhibitor (company) banaya
- 3. Exhibitor ko event me stall diya
- 4. Exhibitor ka login generate kiya  ───────► 5. Login + naya password set
- (WhatsApp account pehle se ready)            6. New lead:
-                                                 Company + Mobile (zaroori)
-                                                 Name + Comment (optional)
-                                                 Voice note (optional)
-                                              7. Save lead ──► Ref no. milta hai
-                                                     │
-                                                     └──(background queue)──► 8. WhatsApp thank-you
- 9. Dashboard / Leads / Reports / Excel me
-    sab dikhta hai, WhatsApp ka status bhi
+ SUPER ADMIN                                   EXHIBITOR (phone)                  VISITOR
+ ───────────                                   ──────────────────                  ───────
+ 1. Create an active event
+ 2. Create an exhibitor (company)
+ 3. Assign the exhibitor a stall
+ 4. Create the exhibitor's login ────────────► 5. Sign in and set a new password
+ (WhatsApp account is ready)                   6. Create a lead:
+                                                  Company + Mobile (required)
+                                                  Name + Comment (optional)
+                                                  Voice note (optional)
+                                               7. Save the lead ──► Reference number
+                                                      │
+                                                      └──(background queue)──► 8. WhatsApp thank-you
+ 9. View activity in Dashboard, Visitor leads,
+    Reports, and Excel exports
 ```
 
-## 4. Example data (is guide me yahi use karenge)
+## 4. Example data
 
-| Cheez | Example value |
+| Item | Example value |
 |---|---|
-| Event | **Build India Expo 2026**, code **`BIE26`**, status **Active**, aaj ki date shamil ho |
+| Event | **Build India Expo 2026**, code **`BIE26`**, status **Active**, including today's date |
 | Exhibitor (company) | **Sharma Pumps Pvt Ltd**, contact person **Rakesh Sharma**, mobile **98765 00001** |
 | Stall | **A-12**, Hall **Hall 1** |
-| Visitor (lead) | Name **Ramesh Patel**, Company **Patel Agro**, Mobile **aapka apna WhatsApp number**, Comment "*5 HP pump ka rate chahiye*" |
-| Doosra exhibitor (security test ke liye) | **Verma Steels**, stall **B-5** |
+| Visitor (lead) | Name **Ramesh Patel**, company **Patel Agro**, mobile **your own WhatsApp number**, comment **"I need a quote for a 5 HP pump."** |
+| Second exhibitor (for the security test) | **Verma Steels**, stall **B-5** |
 
-> Visitor ke mobile me **apna khud ka WhatsApp number** daalein, taaki thank-you message aapke phone par aaye aur aap check kar sakein.
+> Enter your own WhatsApp number as the visitor's mobile number so you can receive and verify the thank-you message.
 
 ---
 
-## 5. Test se pehle ek baar ki tayari
+## 5. One-time preparation
 
-### 5.1 `.env` me super admin
+### 5.1 Configure the Super Admin in `.env`
 
-`.env` file me ye bharein (apna email aur ek strong password):
+In your local `.env` file, set an email address and a strong password:
 
 ```
 SUPER_ADMIN_USERNAME=superadmin
-SUPER_ADMIN_EMAIL=aapka-email@example.com
+SUPER_ADMIN_EMAIL=your-email@example.com
 SUPER_ADMIN_PASSWORD=Expo@Admin2026!
 ```
 
-Password kam se kam 8 characters ka ho, aur usme letters aur numbers dono hon (jaise `Mango@4821`).
+The password must have at least 8 characters and include both letters and numbers (for example, `Mango@4821`).
 
-### 5.2 Install command (sirf ek baar)
+### 5.2 Run the installation command
 
-Project folder me terminal kholkar chalayein:
+Open a terminal in the project folder and run this once:
 
 ```
 php artisan expotrack:install
 ```
 
-**Kya hona chahiye:** ye lines dikhein:
+**Expected result:** the output includes:
 - `Super admin created: …`
-- default WhatsApp account ke baare me `…already exists` ya `…created`
+- `…already exists` or `…created` for the default WhatsApp account
 - `ExpoTrack is installed.`
 
-### 5.3 Teen terminal chalu rakhein (testing ke dauran)
+### 5.3 Keep three terminals running during testing
 
-| Terminal | Command | Kaam |
+| Terminal | Command | Purpose |
 |---|---|---|
-| 1 | `php artisan serve` | Website chalata hai: `http://localhost:8000` |
-| 2 | `php artisan queue:work` | **WhatsApp message bhejta hai.** Ye band ho to message "Queued" pe atka rahega |
-| 3 | `npm run build` (ek baar) ya `npm run dev` (chalu rakhein) | Design (CSS/JS) banata hai |
+| 1 | `php artisan serve` | Runs the website at `http://localhost:8000` |
+| 2 | `php artisan queue:work` | **Sends WhatsApp messages.** If this stops, messages remain in the "Queued" state. |
+| 3 | `npm run build` (once) or `npm run dev` (keep running) | Builds the CSS and JavaScript. |
 
-> **Camera aur mic:** browser sirf `localhost` ya **HTTPS** par camera aur mic deta hai. Isliye local testing **laptop ke browser** (Chrome) me karein, webcam aur mic ke saath. Phone par asli test HTTPS wali live site par hoga.
+> **Camera and microphone:** Browsers allow camera and microphone access only on `localhost` or over **HTTPS**. For local testing, use a laptop browser (Chrome) with a webcam and microphone. Test on a phone using the live HTTPS site.
 
 ---
 
@@ -96,312 +96,314 @@ php artisan expotrack:install
 
 ### Part A: Super Admin setup
 
-#### Test 1: Super admin login
-1. Browser me `http://localhost:8000/login` kholein.
-2. **Username or email** me `superadmin`, aur **Password** me `.env` wala password daal kar **Log in** dabayein.
+#### Test 1: Sign in as Super Admin
+1. Open `http://localhost:8000/login` in a browser.
+2. Enter `superadmin` in **Username or email**, enter the password from `.env` in **Password**, and click **Log in**.
 
-**Kya hona chahiye:** Admin **Dashboard** khule (left side menu me Events, Exhibitors, Leads waghera). Abhi sab numbers 0 honge.
+**Expected result:** the Admin **Dashboard** opens. The left menu includes Events, Companies, Visitor leads, and other sections. The counts should initially be 0.
 
-**Extra check:** galat password 5 baar daalein. 5th galti ke baad account kuch der ke liye lock ho jayega (pehli baar 1 minute) aur "try again" jaisa message aayega.
+**Additional check:** enter an incorrect password five times. After the fifth failed attempt, the account should be temporarily locked (one minute for the first lockout) and show a message similar to "try again."
 
-#### Test 2: 2FA (optional)
-1. Left menu me neeche **Security & password** kholein.
-2. **Set up two-factor authentication** dabayein. Agar "Security check" page aaye to **apna hi login password** daalein.
-3. Google Authenticator se QR scan karein, 6-digit code daalein, phir **Confirm and turn on** dabayein.
-4. Logout karke dobara login karein.
+#### Test 2: Two-factor authentication (optional)
+1. Open **Security & password** near the bottom of the left menu.
+2. Click **Set up two-factor authentication**. If a "Security check" page appears, enter your own login password.
+3. Scan the QR code with Google Authenticator, enter the six-digit code, and click **Confirm and turn on**.
+4. Log out and sign in again.
 
-**Kya hona chahiye:** login me password ke baad 6-digit code maanga jaye. **Turn off** se 2FA band bhi ho sakta hai. Ye step chhod bhi sakte hain, 2FA optional hai.
+**Expected result:** after the password, sign-in asks for a six-digit code. You can disable 2FA with **Turn off**. This step is optional.
 
-#### Test 3: WhatsApp account check karna
-1. Menu me **WhatsApp accounts** kholein. Ek "Default (Mart2Meta)" account dikhega.
-2. Uspe **Manage** dabayein, phir upar **Test connection** dabayein.
-3. Right side **Send test message** me apna mobile number daalein, phir **Send test** dabayein.
+#### Test 3: Check the WhatsApp account
+1. Under **Messages** in the menu, open **WhatsApp accounts**. A "Default (Mart2Meta)" account should appear.
+2. Click **Manage**, then click **Test connection** near the top.
+3. In **Send test message** on the right, enter your mobile number and click **Send test**.
 
-**Kya hona chahiye:**
-- Test connection par hara (green) message aaye: "Connection OK…".
-- Send test par "Test message sent…" aaye, aur **aapke WhatsApp par message aaye**. Message me naam ki jagah "Priya" aur company ki jagah "Acme Industries" sample values hongi.
+**Expected result:**
+- A green "Connection OK…" message appears after the connection test.
+- "Test message sent…" appears, and you receive a WhatsApp message. The sample message uses "Priya" as the name and "Acme Industries" as the company.
 
-**Agar fail ho:** error message padhein. Aksar ye wajah hoti hai:
-- template ka naam ya language galat hai (Mart2Meta panel me jo approved hai, wahi hona chahiye)
-- token galat hai
+**If it fails:** read the error message. Common causes include:
+- The template name or language does not match the approved values in the Mart2Meta panel.
+- The token is incorrect.
 
-Template theek karne ke liye **WhatsApp templates** me jaayein.
+To correct the template, open **Message templates**.
 
-#### Test 4: Event banana
-1. **Events**, phir **+ New event** kholein.
-2. Ye bharein:
+#### Test 4: Create an event
+1. Open **Events**, then click **+ New event**.
+2. Enter:
    - Event name: `Build India Expo 2026`
    - Short code: `BIE26`
    - **Status: Active**
-   - Start date: aaj se 1 din pehle
-   - End date: aaj se 2 din baad
-3. **Create event** dabayein.
+   - Start date: one day before today
+   - End date: two days after today
+3. Click **Create event**.
 
-**Kya hona chahiye:** event ka page khule aur status **Active** dikhe.
+**Expected result:** the event page opens and shows the **Active** status.
 
-> ⚠️ **Zaroori:** lead sirf **Active** event me save hoti hai. Draft, Completed ya Archived event me exhibitor ko "No active event" dikhega.
+> **Important:** a lead can only be saved for an **Active** event. For a Draft, Completed, or Archived event, the exhibitor sees "No active event."
 
-#### Test 5: Exhibitor (company) banana
-1. **Exhibitors**, phir **+ New exhibitor** kholein.
-2. Company name `Sharma Pumps Pvt Ltd`, Contact person `Rakesh Sharma`, Mobile `9876500001` bharein.
-3. Neeche **Login for this exhibitor** box me:
-   - **Create login now** tick rehne dein.
-   - **Username** khaali chhod sakte hain. Company ke naam se apne aap ban jayega, jaise `sharmapumps123`. Ya apna likhein, jaise `sharma.pumps`.
-   - **Password** pehle se bhara hota hai, jaise `Mango@4821`. Chahe to wahi rakhein, khud ka likhein, ya **New** dabakar naya lein. Password me kam se kam 8 characters hon, letters aur numbers dono.
-4. **Create exhibitor** dabayein.
+#### Test 5: Create an exhibitor (company)
+1. Open **Companies**, then click **+ New exhibitor**.
+2. Enter company name `Sharma Pumps Pvt Ltd`, contact person `Rakesh Sharma`, and mobile `9876500001`.
+3. In the **Login for this exhibitor** section:
+   - Leave **Create login now** checked.
+   - You can leave **Username** blank; ExpoTrack generates one from the company name, such as `sharmapumps123`. Or enter one, such as `sharma.pumps`.
+   - A password is pre-filled, for example `Mango@4821`. Keep it, enter your own, or click **New** to generate another. The password must have at least 8 characters and include both letters and numbers.
+4. Click **Create exhibitor**.
 
-**Kya hona chahiye:** exhibitor ka page khule, aur upar hara box dikhe: **"✓ Login is ready"**, jisme Website, Username aur Password hon. Saath me do buttons:
-- **Copy login details**: teeno cheezein copy ho jaati hain, kahin bhi paste kar sakte hain.
-- **Send on WhatsApp**: exhibitor ke mobile par WhatsApp khulta hai, message pehle se likha hota hai, bas Send dabana hai.
+**Expected result:** the exhibitor page opens and displays a green **"✓ Login is ready"** panel with the website, username, and password. It also includes:
+- **Copy login details:** copies all three values so you can paste them elsewhere.
+- **Send on WhatsApp:** opens WhatsApp with a message to the exhibitor's mobile number. Click Send to deliver it.
 
-> Ye box **sirf ek baar** dikhta hai. Password bhool jayein to Test 7 se naya set kar sakte hain.
+> This panel is shown only once. If the password is lost, use Test 7 to set a new one.
 
-#### Test 6: Exhibitor ko stall dena
-1. Usi exhibitor page par neeche **Events & stalls** section me jaayein.
-2. Add to event: `Build India Expo 2026`, Stall no. `A-12`, Hall / zone `Hall 1` bharein.
-3. **Add** dabayein.
+#### Test 6: Assign a stall to the exhibitor
+1. On the same exhibitor page, scroll to **Events & stalls**.
+2. Select `Build India Expo 2026` under **Add to event**, then enter stall `A-12` and hall/zone `Hall 1`.
+3. Click **Add**.
 
-**Kya hona chahiye:** table me ek row aaye: Build India Expo 2026 · A-12.
+**Expected result:** the table contains a row for Build India Expo 2026 · A-12.
 
-**Extra check:** isi event me kisi doosre exhibitor ko bhi `A-12` dene ki koshish karein. Error aana chahiye, kyunki ek event me ek stall number ek hi company ka ho sakta hai.
+**Additional check:** try to assign stall `A-12` to another exhibitor at the same event. An error should appear because one stall number can only belong to one company at an event.
 
-#### Test 7: Exhibitor ka password badalna (ya baad me login banana)
-Jab exhibitor password bhool jaye, ya Test 5 me login nahi banaya tha:
-1. Exhibitor page par right side **Login** box kholein.
-2. **Username** pehle se bhara hota hai. **New password** box me naya password likhein (ya pehle se bhara hua rakhein).
-3. **Save new password** (ya pehli baar ho to **Create login**) dabayein.
+#### Test 7: Change the exhibitor password or create a login later
 
-**Kya hona chahiye:**
-- Upar wahi hara **"✓ Login is ready"** box aaye, naye password ke saath.
-- Purana password turant band ho jaye.
-- Koi extra "password confirm" page nahi aata.
+Use this if the exhibitor forgets the password or if you did not create a login during Test 5:
+1. On the exhibitor page, open the **Login** panel on the right.
+2. **Username** is pre-filled. Enter a new password in **New password**, or keep the pre-filled value.
+3. Click **Save new password** (or **Create login** if this is the first login).
 
-**Optional:** "Ask them to choose their own password at first login" tick karne par exhibitor ko pehle login par apna password khud banana padega. Default me ye off hai.
+**Expected result:**
+- The green **"✓ Login is ready"** panel appears with the new password.
+- The old password stops working immediately.
+- No additional "password confirm" page appears.
+
+**Optional:** if **Ask them to choose their own password at first login** is checked, the exhibitor must set a new password after signing in. This is off by default.
 
 ---
 
-### Part B: Exhibitor ka kaam (lead capture)
+### Part B: Exhibitor workflow (lead capture)
 
-> Exhibitor ka test **doosre browser** ya **Incognito window** me karein, taaki admin login bhi chalu rahe.
+> Test the exhibitor account in a **different browser** or an **Incognito window** so the Admin session remains active.
 
-#### Test 8: Exhibitor pehla login
-1. Incognito me `http://localhost:8000/login` kholein.
-2. Test 5 wala **Username** aur **Password** daalein, phir **Log in** dabayein.
+#### Test 8: First exhibitor sign-in
+1. In an Incognito window, open `http://localhost:8000/login`.
+2. Enter the **Username** and **Password** from Test 5, then click **Log in**.
 
-**Kya hona chahiye:**
-- Exhibitor **Dashboard** khule: "Hello, Rakesh Sharma".
-- Upar event aur stall dikhe: *Build India Expo 2026 · Stall A-12*.
-- Neeche 4 tabs hon: Home, New lead, My leads, Account.
+**Expected result:**
+- The exhibitor **Dashboard** opens and greets Rakesh Sharma.
+- The event and stall appear at the top: *Build India Expo 2026 · Stall A-12*.
+- The bottom navigation has four tabs: Home, Capture, My visitors, and Account.
 
-#### Test 9: Pehli lead save karna (main test)
-1. **New lead** (ya **+ Capture a new lead**) dabayein.
-2. Ye bharein:
+#### Test 9: Save the first lead (main test)
+1. Click **Capture** or **+ Capture a new lead**.
+2. Enter:
    - Name: `Ramesh Patel`
    - Company name: `Patel Agro`
-   - Mobile no.: **apna WhatsApp number**
-   - Comment: `5 HP pump ka rate chahiye`
-3. **Save lead** dabayein.
+   - Mobile no.: **your WhatsApp number**
+   - Comment: `I need a quote for a 5 HP pump.`
+3. Click **Save lead**.
 
-**Kya hona chahiye:**
-- "**Lead saved**" page khule, aur ek reference number dikhe, jaise **`EXP-BIE26-000001`**.
-- 5 se 30 second me **aapke WhatsApp par thank-you message** aaye, jisme visitor ka naam (Ramesh Patel) aur company ka naam (Sharma Pumps Pvt Ltd) ho.
-- **View lead** dabane par lead ki details aur neeche **WhatsApp thank-you** box me status **Sent** dikhe.
+**Expected result:**
+- The **Lead saved** page opens and displays a reference number, such as **`EXP-BIE26-000001`**.
+- Within 5 to 30 seconds, you receive a WhatsApp thank-you message containing the visitor's name (Ramesh Patel) and company name (Sharma Pumps Pvt Ltd).
+- Click **View lead**. The lead details appear, and the **WhatsApp thank-you** panel below shows the **Sent** status.
 
-**Agar status "Queued" hi rahe:** Terminal 2 (`queue:work`) chalu nahi hai. Use chalu karein, message chala jayega.
+**If the status remains "Queued":** Terminal 2 (`queue:work`) is not running. Start it to process the message.
 
-#### Test 10: Zaroori fields ka check
-1. New lead kholein, **Company name khaali** chhodein, mobile bharein, phir Save dabayein.
-2. Ab company bharein aur **mobile khaali** chhodkar Save dabayein.
-3. Ab sirf Company `Gupta Traders` aur ek naya Mobile bharein. Name aur Comment **khaali** chhodein, phir Save dabayein.
+#### Test 10: Check required fields
+1. Open **Capture**, leave **Company name** blank, enter a mobile number, and click Save.
+2. Enter a company name, leave **Mobile no.** blank, and click Save.
+3. Enter only company `Gupta Traders` and a new mobile number. Leave Name and Comment blank, then click Save.
 
-**Kya hona chahiye:**
-- Step 1 me "Company name is required" error aaye.
-- Step 2 me mobile ka error aaye.
-- Step 3 me lead **save ho jaye**. List me naam ki jagah company ka naam "Gupta Traders" dikhe, aur WhatsApp message me "Hi there" jayega.
+**Expected result:**
+- Step 1 shows the "Company name is required" error.
+- Step 2 shows a mobile number error.
+- Step 3 saves the lead. The list shows "Gupta Traders" where the name would normally appear, and the WhatsApp message says "Hi there."
 
-**Extra check:** mobile me `12345` jaisa galat number daalein. Error aana chahiye.
+**Additional check:** enter an invalid mobile number such as `12345`. An error should appear.
 
-#### Test 11: Duplicate check
-1. New lead me wahi mobile number daalein jo Test 9 me daala tha, aur mobile box se bahar click karein.
+#### Test 11: Check for duplicates
+1. In a new lead, enter the same mobile number used in Test 9 and move focus away from the mobile field.
 
-**Kya hona chahiye:**
-- Peela (yellow) box aaye: "**This visitor is already a lead at this event**", saath me purani lead ki details.
-- **Open existing** se purani lead khulti hai.
-- **Save anyway** tick karke save karein to nayi lead "Duplicate of …" tag ke saath save hogi.
+**Expected result:**
+- A yellow panel appears with **"This visitor is already a lead at this event"** and the existing lead's details.
+- **Open existing** opens the previous lead.
+- If you check **Save anyway** and save, the new lead is saved with a "Duplicate of …" tag.
 
-#### Test 12: Voice note
-1. New lead me Company aur Mobile bharein.
-2. **Voice notes** section me **Visitor consent taken** tick karein.
-3. **Record** dabayein (browser mic ki permission maangega, Allow karein). 5 to 10 second bolein, phir **Stop** dabayein.
-4. Recording play karke sunein, phir Save karein.
+#### Test 12: Record a voice note
+1. In a new lead, enter Company and Mobile.
+2. In **Voice notes**, check **Visitor consent taken**.
+3. Click **Record** (the browser asks for microphone access; click Allow). Speak for 5 to 10 seconds, then click **Stop**.
+4. Play the recording, then save the lead.
 
-**Kya hona chahiye:** lead page par **Voice notes** me recording dikhe aur play ho. Consent tick kiye bina Record button kaam nahi karega.
+**Expected result:** the lead page displays the recording under **Voice notes**, and it plays. Recording does not start unless consent is checked.
 
-#### Test 13: Visiting card scan (OCR)
-1. New lead me **Upload photo** dabayein aur kisi visiting card ki saaf photo chunein. Laptop par webcam ho to **Live camera** bhi use kar sakte hain.
-2. Kuch second rukein ("Reading card…").
+#### Test 13: Scan a visiting card (OCR)
+1. In a new lead, click **Upload photo** and choose a clear visiting-card photo. If the laptop has a webcam, you can also use **Live camera**.
+2. Wait a few seconds while the card is read ("Reading card…").
 
-**Kya hona chahiye:**
-- Name, Company aur Mobile apne aap bhar jayein. Check karke Save karein.
-- Lead page par card ki photo dikhe, aur source **V-Card scan** ho.
+**Expected result:**
+- Name, Company, and Mobile are filled in automatically. Review them, then save.
+- The lead page displays the card photo and shows **V-Card scan** as the source.
 
-**Note:** iske liye `.env` me `GEMINI_API_KEY` chahiye. Key na ho to card ki photo save ho jayegi, par fields haath se bharne padenge. Engine Admin → **Settings** me badal sakte hain.
+**Note:** this requires `GEMINI_API_KEY` in `.env`. Without the key, the card photo is saved, but you must enter the fields manually. You can change the engine under Admin → **Settings**.
 
-#### Test 14: My leads, edit aur follow-up
-1. **My leads** kholein. Saari leads dikhengi, aur search box me `Patel` likhne par filter hongi.
-2. Ramesh Patel ki lead kholein, phir **Edit**. **Lead status** ko *Interested* karein aur Save karein.
-3. Lead page par **Follow-ups** me ek note likhein (jaise "Kal call karna hai") aur **Add follow-up** dabayein.
+#### Test 14: View leads, edit, and add a follow-up
+1. Open **My visitors**. All leads appear. Enter `Patel` in the search box to filter the list.
+2. Open Ramesh Patel's lead, then click **Edit**. Change **Lead status** to *Interested* and save.
+3. On the lead page, enter a note under **Follow-ups** (for example, "Call tomorrow") and click **Add follow-up**.
 
-**Kya hona chahiye:** status *Interested* dikhe aur follow-up note list me aaye.
+**Expected result:** the status shows *Interested* and the follow-up note appears in the list.
 
-#### Test 15: Exhibitor ka Excel export
-1. **My leads** me **Export Excel** dabayein.
+#### Test 15: Export the exhibitor's leads to Excel
+1. In **My visitors**, click **Export Excel**.
 
-**Kya hona chahiye:** ek `.xlsx` file download ho. Usme **sirf Sharma Pumps ke** leads hon, mobile poora dikhe (jaise `+919825012345`), aur reference number bhi ho.
-
----
-
-### Part C: Admin me sab dekhna
-
-Admin wali window me wapas jaayein.
-
-#### Test 16: Dashboard aur leads
-1. **Dashboard** kholein. Total leads, Today, "Leads per day" ka chart, Top exhibitors aur Latest leads dikhne chahiye.
-2. **Leads** kholein. Saari leads, har exhibitor ki, ek jagah. Exhibitor ya event se filter karke dekhein.
-3. Koi lead kholein. Wahi details, voice note aur WhatsApp status dikhe.
-
-#### Test 17: WhatsApp message log
-1. **WhatsApp messages** kholein.
-
-**Kya hona chahiye:**
-- Har saved lead ki ek row ho, aur upar status ke counts hon.
-- Mart2Meta me status **Sent** tak hi jaata hai, kyunki Mart2Meta delivered/read status wapas nahi bhejta.
-- Agar koi **Failed** ho, to "Error" kholkar wajah padhein aur **Retry** dabayein.
-
-#### Test 18: Reports aur admin export
-1. **Reports** kholein: event-wise aur exhibitor-wise table.
-2. **Export Excel** dabayein. File seedha download ho jayegi.
-
-**Kya hona chahiye:** Excel me **saare** exhibitors ke leads hon, aur ek "Exhibitor" column ho. **Exports** page par ye export record dikhe (kisne, kab, kitni rows).
-
-#### Test 19: WhatsApp switch off karke dekhna
-1. **Settings** kholein, **Send WhatsApp thank-you messages** ka tick hatayein, aur **Save settings** dabayein.
-2. Exhibitor window se ek nayi lead save karein.
-3. **WhatsApp messages** me dekhein.
-
-**Kya hona chahiye:**
-- Lead save ho jaye, par message na jaye.
-- Log me status **Skipped**, aur reason "Globally Disabled" ho.
-
-**Test ke baad Settings me tick wapas laga dein.**
-
-#### Test 20: Sirf ek exhibitor ke liye WhatsApp band karna
-1. **Exhibitors**, phir Sharma Pumps, phir **WhatsApp** button. Mode **Disabled** chunein aur **Save WhatsApp settings** dabayein.
-2. Uski ek lead save karein.
-
-**Kya hona chahiye:** status **Skipped**, reason "Exhibitor Disabled". Phir mode wapas **Default account** kar dein.
-
-#### Test 21: Activity log
-1. **Activity log** kholein.
-
-**Kya hona chahiye:** logins, galat password ki koshishein, exhibitor banana, login generate karna, exports waghera sab record hon, time aur IP ke saath.
-
-#### Test 21b: Admin user banana (team member)
-1. Menu me **Admin users** kholein.
-2. Right side **Add an admin** form me Full name `Neha Joshi`, Username `neha`, Email `neha@example.com` bharein. Password pehle se bhara hai, jaise `Tulip@3344`, ya apna likhein.
-3. **Create admin** dabayein.
-4. Hara box "✓ Login is ready" aayega. **Copy login details** dabakar Neha ko bhej dein.
-5. Incognito window me `neha` aur wo password daal kar login karein.
-6. Neha ka password badalna ho to uske card me **Set a new password for Neha Joshi** kholein, naya password daalein aur **Save new password** dabayein.
-
-**Kya hona chahiye:**
-- Neha poora admin panel dekh paye.
-- Activity log me Neha ke kaam uske naam se dikhein.
-- **Deactivate** karne par Neha logout ho jaye.
-- Aap apna khud ka account deactivate ya delete nahi kar sakte. Apna password menu ke **Security & password** se badalte hain.
+**Expected result:** an `.xlsx` file downloads. It contains **only Sharma Pumps'** leads, displays the full mobile number (for example, `+919825012345`), and includes the reference number.
 
 ---
 
-### Part D: Security test (bahut zaroori)
+### Part C: Review data as Admin
 
-#### Test 22: Ek exhibitor doosre ka data na dekh paye
-1. Admin se doosra exhibitor **Verma Steels** login ke saath banayein (Test 5 jaise), aur use isi event me stall **B-5** dein (Test 6 jaise).
-2. Ek aur browser me Verma Steels se login karein.
-3. **My leads** kholein. Sharma Pumps ki koi lead **nahi** dikhni chahiye.
-4. Sharma Pumps ki ek lead ka URL (jaise `http://localhost:8000/exhibitor/leads/1`) copy karke Verma Steels wale browser me kholein.
-5. Verma Steels se `http://localhost:8000/admin` kholein.
+Return to the Admin browser window.
 
-**Kya hona chahiye:**
-- Step 4 me **"Page not found" (404)** aaye.
-- Step 5 me **"Access denied" (403)** aaye.
+#### Test 16: Dashboard and visitor leads
+1. Open **Dashboard**. Check the total leads, Today count, "Leads per day" chart, Top exhibitors, and Latest leads.
+2. Open **Visitor leads**. Leads from all exhibitors appear in one place. Filter by exhibitor or event.
+3. Open a lead. Check its details, voice note, and WhatsApp status.
 
-#### Test 23: Exhibitor ko band karna
-1. Admin me Sharma Pumps ke page par **Deactivate** dabayein.
-2. Sharma Pumps wale browser me koi bhi page refresh karein.
+#### Test 17: WhatsApp message history
+1. Under **Messages**, open **Message history**.
 
-**Kya hona chahiye:** wo turant logout ho jaye aur dobara login na kar paye. Phir **Activate** karke wapas chalu kar dein.
+**Expected result:**
+- Each saved lead has a row, and the status counts appear at the top.
+- With Mart2Meta, the status remains at **Sent** because Mart2Meta does not send delivered/read updates.
+- If a message is **Failed**, open **Error** to read the reason, then click **Retry**.
+
+#### Test 18: Reports and Admin export
+1. Open **Reports** and check the event-by-event and exhibitor-by-exhibitor tables.
+2. Click **Export Excel**. The file should download immediately.
+
+**Expected result:** the Excel file contains leads from **all** exhibitors and includes an "Exhibitor" column. The **Download Excel** page shows the export record (who created it, when, and how many rows).
+
+#### Test 19: Turn off WhatsApp globally
+1. Open **Settings**, clear **Send WhatsApp thank-you messages**, and click **Save settings**.
+2. Save a new lead in the exhibitor window.
+3. Open **Message history**.
+
+**Expected result:**
+- The lead is saved, but no message is sent.
+- The message history shows **Skipped**, with reason "Globally Disabled."
+
+**After the test, re-enable the setting.**
+
+#### Test 20: Turn off WhatsApp for one exhibitor
+1. Open **Companies**, select Sharma Pumps, and click its **WhatsApp** button. Select **Disabled**, then click **Save WhatsApp settings**.
+2. Save a lead for that exhibitor.
+
+**Expected result:** the message status is **Skipped**, with reason "Exhibitor Disabled." Then restore **Default account** mode.
+
+#### Test 21: Activity history
+1. Under **Setup & access**, open **Activity history**.
+
+**Expected result:** logins, failed password attempts, exhibitor creation, login generation, exports, and other activity appear with the time and IP address.
+
+#### Test 21b: Create an admin user (team member)
+1. Under **Setup & access**, open **Admin users**.
+2. In the **Add an admin** form on the right, enter full name `Neha Joshi`, username `neha`, and email `neha@example.com`. A password is pre-filled, for example `Tulip@3344`, or enter your own.
+3. Click **Create admin**.
+4. A green "✓ Login is ready" message appears. Click **Copy login details** to send them to Neha.
+5. In an Incognito window, sign in as `neha` using that password.
+6. To change Neha's password, open **Set a new password for Neha Joshi** on her card, enter a new password, and click **Save new password**.
+
+**Expected result:**
+- Neha can access the full Admin panel.
+- Neha's actions appear under her name in Activity history.
+- Clicking **Deactivate** signs Neha out.
+- You cannot deactivate or delete your own account. Change your password under **Security & password**.
 
 ---
 
-## 7. "Security check" page kab aata hai?
+### Part D: Security tests
 
-Sirf **delete** jaise kaam par: event, exhibitor, lead, stall, category, WhatsApp account/template, admin user ya voice note delete karna. Is page par **aapka apna login password** maanga jaata hai, kisi aur ka nahi. Confirm karne ke baad aap wapas usi page par aate hain, aur wahi **Delete button dobara** dabana hota hai. 15 minute tak ye page dobara nahi aata.
+#### Test 22: Verify that exhibitors cannot view one another's data
+1. As Admin, create a second exhibitor, **Verma Steels**, with a login as in Test 5. Assign it stall **B-5** at the same event as in Test 6.
+2. In another browser, sign in as Verma Steels.
+3. Open **My visitors**. No Sharma Pumps leads should appear.
+4. Copy the URL of a Sharma Pumps lead (for example, `http://localhost:8000/exhibitor/leads/1`) and open it in the Verma Steels browser.
+5. As Verma Steels, open `http://localhost:8000/admin`.
 
-## 7b. Ek lead save hone par peeche kya-kya hota hai
+**Expected result:**
+- Step 4 shows **"Page not found" (404)**.
+- Step 5 shows **"Access denied" (403)**.
+
+#### Test 23: Deactivate an exhibitor
+1. In Admin, open the Sharma Pumps page and click **Deactivate**.
+2. Refresh any page in the Sharma Pumps browser.
+
+**Expected result:** the exhibitor is signed out immediately and cannot sign in again. Click **Activate** to restore access.
+
+---
+
+## 7. When does the "Security check" page appear?
+
+It appears before sensitive actions such as deleting an event, exhibitor, lead, stall, category, WhatsApp account/template, admin user, or voice note. The page asks for **your own login password**, not someone else's. After confirmation, you return to the original page and must click the **Delete** button again. The confirmation remains valid for 15 minutes.
+
+## 8. What happens when a lead is saved?
 
 ```
-Save lead dabaya
+Click Save lead
    │
-   ├─ 1. Check: company + mobile bhare hain? mobile sahi hai? (nahi to error)
-   ├─ 2. Check: ye exhibitor isi event/stall ka hai? (dusre ka stall chuna to mana)
-   ├─ 3. Mobile ko +91 format me save kiya (98250 12345 → +919825012345)
-   ├─ 4. Reference no. bana: EXP-BIE26-000001 (har event ka alag counter)
-   ├─ 5. Card photo / voice note private folder me save (bahar se koi link se nahi khol sakta)
-   ├─ 6. Lead database me save → "Lead saved" page
+   ├─ 1. Check that company and mobile are present and the mobile number is valid
+   ├─ 2. Check that the exhibitor belongs to this event/stall
+   ├─ 3. Normalize the mobile number (98250 12345 → +919825012345)
+   ├─ 4. Create a reference number: EXP-BIE26-000001 (separate counter per event)
+   ├─ 5. Save card photos and voice notes to private storage
+   ├─ 6. Save the lead to the database and show the "Lead saved" page
    │
-   └─ 7. Background (queue) me WhatsApp:
-         a. WhatsApp global switch on hai?           nahi → Skipped (Globally disabled)
-         b. Exhibitor ka mode Disabled to nahi?     hai  → Skipped (Exhibitor disabled)
-         c. Kaunsa account? Default ya exhibitor ka apna
-         d. Kaunsa template? Override ya account ka default
-         e. Message bheja → Sent  (fail hua to 1, 5, 15 min baad retry → phir Failed)
+   └─ 7. Send WhatsApp in the background queue:
+         a. Is the global WhatsApp switch on?       No → Skipped (Globally disabled)
+         b. Is this exhibitor's mode Disabled?      Yes → Skipped (Exhibitor disabled)
+         c. Which account? Default or exhibitor's own
+         d. Which template? Override or account default
+         e. Send the message → Sent
+            On failure, retry after 1, 5, and 15 minutes, then mark Failed
 ```
 
-## 8. Aam problems aur solution
+## 9. Common problems and solutions
 
-| Problem | Wajah | Kya karein |
+| Problem | Cause | Solution |
 |---|---|---|
-| Exhibitor ko "No active event" dikh raha hai | Event Active nahi hai, ya stall nahi diya, ya stall inactive hai | Event ka status **Active** karein, aur exhibitor page par stall add karein |
-| WhatsApp status "Queued" pe atka hai | `queue:work` nahi chal raha | Terminal 2 me `php artisan queue:work` chalayein (live server par cron) |
-| WhatsApp "Failed", error me template | Template ka naam ya language Mart2Meta se match nahi karta | WhatsApp templates me naam aur language ko approved template jaisa karein |
-| "Skipped: No Template" | Account ka default template nahi hai ya inactive hai | WhatsApp templates me template ko **Default** aur **Active** karein |
-| Record / camera button kaam nahi karta | Browser HTTPS ya localhost par nahi hai, ya permission nahi di | Laptop par `localhost` use karein, ya live HTTPS site. Browser me mic/camera ko **Allow** karein |
-| Card scan se fields nahi bharte | OCR key nahi hai | `.env` me `GEMINI_API_KEY` daalein, ya fields haath se bharein |
-| Design toota hua / bina style ke | CSS build nahi hua | `npm run build` chalayein |
-| Login nahi ho raha, "try again in …" | 5 baar galat password se lockout | Thodi der rukein (1, 5, 15, 60 minute badhta jaata hai) |
-| Admin password bhool gaye | n/a | Login page par "Forgot your password?" se email link (mail set ho to), ya doosre super admin se |
+| Exhibitor sees "No active event" | The event is not Active, no stall is assigned, or the stall is inactive | Set the event to **Active** and add a stall on the exhibitor page |
+| WhatsApp status remains "Queued" | `queue:work` is not running | Run `php artisan queue:work` in Terminal 2 (use a cron job on a live server) |
+| WhatsApp message is "Failed" with a template error | The template name or language does not match Mart2Meta | In Message templates, match the approved template name and language |
+| "Skipped: No Template" | The account has no default template, or its template is inactive | In Message templates, set a template to **Default** and **Active** |
+| Record or camera button does not work | The browser is not using HTTPS or localhost, or permission was denied | Use `localhost` on a laptop or the live HTTPS site. Allow microphone/camera access in the browser. |
+| Card scan does not fill in fields | The OCR key is missing | Set `GEMINI_API_KEY` in `.env`, or enter the fields manually |
+| The design is broken or has no styling | CSS has not been built | Run `npm run build` |
+| Sign-in fails with "try again in …" | Five failed password attempts triggered a lockout | Wait for the lockout to expire (1, 5, 15, then 60 minutes) |
+| Admin password is forgotten | N/A | Use **Forgot your password?** on the login page to request an email link (if mail is configured), or ask another Super Admin |
 
-## 9. Final checklist
+## 10. Final checklist
 
-- [ ] Test 1: admin login
-- [ ] Test 3: WhatsApp test message aaya
-- [ ] Tests 4 to 7: event, exhibitor + login, stall, password badalna
-- [ ] Test 8: exhibitor login + password change
-- [ ] Test 9: lead save + WhatsApp message aaya
-- [ ] Test 10: company/mobile zaroori, name/comment optional
+- [ ] Test 1: Admin sign-in
+- [ ] Test 3: WhatsApp test message received
+- [ ] Tests 4–7: event, exhibitor and login, stall, password change
+- [ ] Test 8: exhibitor sign-in and password change
+- [ ] Test 9: lead saved and WhatsApp message received
+- [ ] Test 10: company/mobile required; name/comment optional
 - [ ] Test 11: duplicate warning
 - [ ] Test 12: voice note
 - [ ] Test 13: card scan
-- [ ] Tests 14 to 15: edit, follow-up, exhibitor export
-- [ ] Tests 16 to 21b: admin dashboard, log, reports, export, switches, activity, admin user
-- [ ] Tests 22 to 23: security (doosre ka data nahi dikhta, deactivate)
+- [ ] Tests 14–15: edit, follow-up, exhibitor export
+- [ ] Tests 16–21b: Admin dashboard, message history, reports, export, switches, activity, admin user
+- [ ] Tests 22–23: security (no cross-exhibitor data access, deactivation)
 
-## 10. Automatic tests (developer ke liye)
+## 11. Automated tests (developers)
 
-Upar wale manual tests ke alawa, code ke andar 94 automatic tests bhi hain. Unhe chalane ke liye:
+In addition to the manual tests above, the project includes an automated test suite. Run it with:
 
 ```
 php artisan test
 ```
 
-Sab green (passed) hone chahiye. Ye tests aapka asli database **nahi** chhoote. Ye alag, temporary database par chalte hain aur WhatsApp ko asli message nahi bhejte.
+All tests should pass. The suite does **not** use your real database. It uses a separate temporary database and does not send real WhatsApp messages.

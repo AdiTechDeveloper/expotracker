@@ -1,5 +1,37 @@
 <x-layouts.admin title="Dashboard">
-    <x-page-header title="Dashboard" :subtitle="'Leads from '.$from->format('d M Y').' to '.$to->format('d M Y')" />
+    <x-page-header title="Dashboard" :subtitle="'Visitor activity from '.$from->format('d M Y').' to '.$to->format('d M Y')">
+        <x-slot:actions><a href="{{ route('admin.events.create') }}" class="btn btn-primary">+ Create event</a></x-slot:actions>
+    </x-page-header>
+
+    @if ($eventId === null && $totals['total'] === 0)
+        <section class="card mb-5 overflow-hidden border-indigo-100 bg-gradient-to-br from-white via-white to-indigo-50/80">
+            <div class="border-b border-indigo-100/80 px-5 py-4 sm:px-6">
+                <p class="text-xs font-bold tracking-[0.16em] text-indigo-600 uppercase">Quick start</p>
+                <h2 class="mt-1 text-lg font-bold text-slate-900">Get your first event ready</h2>
+                <p class="mt-1 text-sm text-slate-600">Follow these steps once. Your team can then start saving visitor details from their phones.</p>
+            </div>
+            <ol class="grid gap-px bg-slate-100 sm:grid-cols-3">
+                <li class="bg-white/80 p-5">
+                    <div class="mb-3 grid size-8 place-items-center rounded-full bg-indigo-100 text-sm font-bold text-indigo-700">1</div>
+                    <h3 class="font-semibold text-slate-900">Create an event</h3>
+                    <p class="mt-1 min-h-10 text-sm text-slate-600">Add the exhibition name and dates.</p>
+                    <a href="{{ route('admin.events.create') }}" class="mt-3 inline-flex text-sm font-semibold text-indigo-700 hover:text-indigo-900">Create event <span class="ml-1" aria-hidden="true">→</span></a>
+                </li>
+                <li class="bg-white/80 p-5">
+                    <div class="mb-3 grid size-8 place-items-center rounded-full bg-indigo-100 text-sm font-bold text-indigo-700">2</div>
+                    <h3 class="font-semibold text-slate-900">Add a company and login</h3>
+                    <p class="mt-1 min-h-10 text-sm text-slate-600">Create the company profile and its phone login in the same form.</p>
+                    <a href="{{ route('admin.exhibitors.create') }}" class="mt-3 inline-flex text-sm font-semibold text-indigo-700 hover:text-indigo-900">Add company <span class="ml-1" aria-hidden="true">→</span></a>
+                </li>
+                <li class="bg-white/80 p-5">
+                    <div class="mb-3 grid size-8 place-items-center rounded-full bg-indigo-100 text-sm font-bold text-indigo-700">3</div>
+                    <h3 class="font-semibold text-slate-900">Assign a stall</h3>
+                    <p class="mt-1 min-h-10 text-sm text-slate-600">Open the event and add the company with its stall number.</p>
+                    <a href="{{ route('admin.events.index') }}" class="mt-3 inline-flex text-sm font-semibold text-indigo-700 hover:text-indigo-900">View events <span class="ml-1" aria-hidden="true">→</span></a>
+                </li>
+            </ol>
+        </section>
+    @endif
 
     <form method="GET" class="card card-body mb-5 grid gap-3 sm:grid-cols-[1fr_160px_160px_auto]">
         <select name="event_id" class="input" aria-label="Event" data-autosubmit>

@@ -48,7 +48,12 @@ class LeadRegistrationTest extends TestCase
 
     public function test_create_page_and_list_render(): void
     {
-        $this->actingAs($this->user)->get(route('exhibitor.leads.create'))->assertOk()->assertSee('Save lead');
+        $this->actingAs($this->user)->get(route('exhibitor.leads.create'))
+            ->assertOk()
+            ->assertSee('Save lead')
+            ->assertSee('placeholder="Visitor name (optional)"', false)
+            ->assertSee('placeholder="Enter company name"', false)
+            ->assertSee('placeholder="What did the visitor ask for? (optional)"', false);
         $this->actingAs($this->user)->get(route('exhibitor.leads.index'))->assertOk();
         $this->actingAs($this->user)->get(route('exhibitor.dashboard'))->assertOk();
         $this->actingAs($this->user)->get(route('exhibitor.profile'))->assertOk()->assertSee('A-1');
