@@ -1,4 +1,4 @@
-name: Deploy to cPanel
+name: Deploy to Hostinger
 
 on:
   push:
@@ -37,16 +37,16 @@ jobs:
       - name: Install PHP dependencies
         run: composer install --no-interaction --prefer-dist --optimize-autoloader --no-progress
 
-      - name: Run tests
-        run: php artisan test
-
-      - name: Install production PHP dependencies
-        run: composer install --no-dev --no-interaction --prefer-dist --optimize-autoloader --no-progress
-
       - name: Build frontend assets
         run: |
           npm install --no-audit --no-fund
           npm run build
+
+      - name: Run tests
+        run: APP_KEY="base64:$(openssl rand -base64 32)" php artisan test
+
+      - name: Install production PHP dependencies
+        run: composer install --no-dev --no-interaction --prefer-dist --optimize-autoloader --no-progress
 
       - name: Deploy over SSH
         env:
