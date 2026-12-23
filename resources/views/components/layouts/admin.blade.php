@@ -34,19 +34,21 @@
     </header>
 
     {{-- Sidebar --}}
-    <aside class="fixed inset-y-0 left-0 z-40 flex w-64 flex-col border-r border-slate-200 bg-white transition-transform duration-200 ease-out"
+    <aside class="fixed inset-y-0 left-0 z-40 flex w-64 flex-col border-r border-slate-200 bg-white transition-[width,transform] duration-200 ease-out"
            x-bind:class="asideClass">
         <div class="flex items-center justify-between gap-2 px-4 py-5">
-            <div class="flex min-w-0 items-center gap-3">
-                <span x-show="collapsed" x-cloak class="grid size-9 shrink-0 place-items-center rounded-xl bg-indigo-600 text-sm font-bold text-white">ET</span>
-                <div x-show="!collapsed" x-cloak class="min-w-0">
+            <div x-show="!collapsed" x-cloak class="flex min-w-0 items-center gap-3">
+                <div class="min-w-0">
                     <img src="{{ asset('expotracker_logo.png') }}" alt="{{ config('expotrack.brand') }}" class="h-auto w-40 max-w-full object-contain" style="max-height: 2.5rem; width: 10rem;">
                     <div class="mt-0.5 text-xs tracking-[0.2em] text-indigo-600 uppercase">Super Admin</div>
                 </div>
             </div>
             <button type="button" class="hidden size-9 shrink-0 items-center justify-center rounded-lg text-slate-500 transition hover:bg-slate-100 hover:text-slate-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-500 lg:inline-flex"
-                    x-on:click="hideSidebar" aria-label="Hide sidebar" title="Hide sidebar">
-                <svg class="size-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>
+                    x-on:click="toggleCollapse" x-bind:aria-label="collapsed ? 'Expand sidebar' : 'Collapse sidebar'" x-bind:title="collapsed ? 'Expand sidebar' : 'Collapse sidebar'">
+                <svg class="size-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path x-show="!collapsed" d="M15 18l-6-6 6-6"/>
+                    <path x-show="collapsed" d="M9 18l6-6-6-6"/>
+                </svg>
             </button>
         </div>
         <nav class="flex-1 space-y-5 overflow-y-auto px-3 pb-4" aria-label="Admin navigation">
@@ -86,11 +88,6 @@
             </form>
         </div>
     </aside>
-    <button type="button" x-show="collapsed" x-cloak x-on:click="showSidebar"
-            class="fixed top-4 left-4 z-40 grid size-10 place-items-center rounded-xl border border-slate-200 bg-white text-slate-700 shadow-md transition hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-500"
-            aria-label="Show sidebar" title="Show sidebar">
-        <svg class="size-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
-    </button>
     <div class="fixed inset-0 z-30 bg-slate-900/50 lg:hidden" x-show="open" x-cloak x-on:click="close"></div>
 
     <main class="transition-[padding] duration-200 ease-out" x-bind:class="contentClass">

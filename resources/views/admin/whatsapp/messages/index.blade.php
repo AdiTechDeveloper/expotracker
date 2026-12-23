@@ -2,40 +2,88 @@
     <x-page-header title="WhatsApp" subtitle="Every thank-you message, with its status" />
     @include('admin.whatsapp._nav')
 
-    <div class="mb-4 flex flex-wrap gap-2">
-        @foreach (\App\Enums\WhatsAppMessageStatus::cases() as $s)
-            <a href="{{ request()->fullUrlWithQuery(['status' => $s->value, 'page' => null]) }}">
-                <x-badge :color="$s->color()">{{ $s->label() }}: {{ $counts[$s->value] ?? 0 }}</x-badge>
-            </a>
-        @endforeach
-    </div>
+    <section class="mb-5" aria-labelledby="message-status-heading">
+        <div class="mb-3 flex items-center justify-between gap-3">
+            <h2 id="message-status-heading" class="text-sm font-semibold text-slate-900">Message status</h2>
+        </div>
+        <div class="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-6">
+            @foreach (\App\Enums\WhatsAppMessageStatus::cases() as $s)
+                <a href="{{ request()->fullUrlWithQuery(['status' => $s->value, 'page' => null]) }}"
+                   @class([
+                       'flex items-center justify-between gap-2 rounded-xl border bg-white px-3.5 py-3 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md',
+                       'border-indigo-300 ring-2 ring-indigo-100' => request('status') === $s->value,
+                       'border-slate-200 hover:border-slate-300' => request('status') !== $s->value,
+                   ])
+                   @if (request('status') === $s->value) aria-current="page" @endif>
+                    <x-badge :color="$s->color()">{{ $s->label() }}</x-badge>
+                    <span class="text-xl font-bold tabular-nums text-slate-900">{{ $counts[$s->value] ?? 0 }}</span>
+                </a>
+            @endforeach
+        </div>
+    </section>
 
-    <form method="GET" class="card card-body mb-4 grid gap-3 sm:grid-cols-3 lg:grid-cols-7">
-        <input name="q" value="{{ request('q') }}" class="input" placeholder="Mobile number" aria-label="Mobile number">
-        <select name="status" class="input" aria-label="Status">
-            <option value="">All statuses</option>
-            @foreach (\App\Enums\WhatsAppMessageStatus::options() as $v => $l)<option value="{{ $v }}" @selected(request('status') === $v)>{{ $l }}</option>@endforeach
-        </select>
-        <select name="exhibitor_id" class="input" aria-label="Exhibitor">
-            <option value="">All exhibitors</option>
-            @foreach ($exhibitors as $id => $name)<option value="{{ $id }}" @selected((string) request('exhibitor_id') === (string) $id)>{{ $name }}</option>@endforeach
-        </select>
-        <select name="event_id" class="input" aria-label="Event">
-            <option value="">All events</option>
-            @foreach ($events as $id => $name)<option value="{{ $id }}" @selected((string) request('event_id') === (string) $id)>{{ $name }}</option>@endforeach
-        </select>
-        <select name="account_id" class="input" aria-label="Account">
-            <option value="">All accounts</option>
-            @foreach ($accounts as $id => $name)<option value="{{ $id }}" @selected((string) request('account_id') === (string) $id)>{{ $name }}</option>@endforeach
-        </select>
-        <input type="date" name="from" value="{{ request('from') }}" class="input" aria-label="From date">
-        <div class="flex gap-2"><input type="date" name="to" value="{{ request('to') }}" class="input" aria-label="To date"><button class="btn btn-secondary">Filter</button></div>
+    <form method="GET" class="card card-body mb-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
+        <label class="block min-w-0 space-y-1.5 xl:col-span-2">
+            <span class="text-xs font-semibold text-slate-600">Mobile number</span>
+            <input name="q" value="{{ request('q') }}" class="input" placeholder="Search by phone" aria-label="Mobile number">
+        </label>
+        <label class="block min-w-0 space-y-1.5">
+            <span class="text-xs font-semibold text-slate-600">Status</span>
+            <select name="status" class="input" aria-label="Status">
+                <option value="">All statuses</option>
+                @foreach (\App\Enums\WhatsAppMessageStatus::options() as $v => $l)<option value="{{ $v }}" @selected(request('status') === $v)>{{ $l }}</option>@endforeach
+            </select>
+        </label>
+        <label class="block min-w-0 space-y-1.5">
+            <span class="text-xs font-semibold text-slate-600">Exhibitor</span>
+            <select name="exhibitor_id" class="input" aria-label="Exhibitor">
+                <option value="">All exhibitors</option>
+                @foreach ($exhibitors as $id => $name)<option value="{{ $id }}" @selected((string) request('exhibitor_id') === (string) $id)>{{ $name }}</option>@endforeach
+            </select>
+        </label>
+        <label class="block min-w-0 space-y-1.5">
+            <span class="text-xs font-semibold text-slate-600">Event</span>
+            <select name="event_id" class="input" aria-label="Event">
+                <option value="">All events</option>
+                @foreach ($events as $id => $name)<option value="{{ $id }}" @selected((string) request('event_id') === (string) $id)>{{ $name }}</option>@endforeach
+            </select>
+        </label>
+        <label class="block min-w-0 space-y-1.5">
+            <span class="text-xs font-semibold text-slate-600">Account</span>
+            <select name="account_id" class="input" aria-label="Account">
+                <option value="">All accounts</option>
+                @foreach ($accounts as $id => $name)<option value="{{ $id }}" @selected((string) request('account_id') === (string) $id)>{{ $name }}</option>@endforeach
+            </select>
+        </label>
+        <label class="block min-w-0 space-y-1.5">
+            <span class="text-xs font-semibold text-slate-600">From</span>
+            <input type="date" name="from" value="{{ request('from') }}" class="input" aria-label="From date">
+        </label>
+        <label class="block min-w-0 space-y-1.5">
+            <span class="text-xs font-semibold text-slate-600">To</span>
+            <input type="date" name="to" value="{{ request('to') }}" class="input" aria-label="To date">
+        </label>
+        <div class="flex items-end gap-2 sm:col-span-2 lg:col-span-1 xl:col-span-2">
+            <button class="btn btn-primary w-full sm:w-auto">Apply filters</button>
+            @if (request()->hasAny(['q', 'status', 'exhibitor_id', 'event_id', 'account_id', 'from', 'to']))
+                <a href="{{ route('admin.whatsapp.messages.index') }}" class="btn btn-secondary">Clear</a>
+            @endif
+        </div>
     </form>
 
     <div class="card overflow-hidden">
         @if ($messages->isEmpty())
             <x-empty title="No messages" message="Messages appear here as soon as leads are saved." />
         @else
+            <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 px-4 py-3 sm:px-5">
+                <div>
+                    <h2 class="font-semibold text-slate-900">Message history</h2>
+                    <p class="text-sm text-slate-500">Latest WhatsApp delivery activity</p>
+                </div>
+                <span class="text-sm font-medium tabular-nums text-slate-600">
+                    Showing {{ $messages->firstItem() }}–{{ $messages->lastItem() }} of {{ $messages->total() }}
+                </span>
+            </div>
             <div class="overflow-x-auto">
                 <table class="table">
                     <thead><tr><th>When</th><th>Lead</th><th>To</th><th>Exhibitor / event</th><th>Account / template</th><th>Status</th><th></th></tr></thead>

@@ -48,11 +48,16 @@ class LeadRegistrationTest extends TestCase
 
     public function test_create_page_and_list_render(): void
     {
+        EnquiryCategory::factory()->create(['name' => 'Bulk purchase']);
+
         $this->actingAs($this->user)->get(route('exhibitor.leads.create'))
             ->assertOk()
             ->assertSee('Save lead')
             ->assertSee('placeholder="Visitor name (optional)"', false)
             ->assertSee('placeholder="Enter company name"', false)
+            ->assertSee('Email address (optional)')
+            ->assertSee('Visitor interest (optional)')
+            ->assertSee('Bulk purchase')
             ->assertSee('placeholder="What did the visitor ask for? (optional)"', false);
         $this->actingAs($this->user)->get(route('exhibitor.leads.index'))->assertOk();
         $this->actingAs($this->user)->get(route('exhibitor.dashboard'))->assertOk();
@@ -63,7 +68,10 @@ class LeadRegistrationTest extends TestCase
     {
         EventFacade::fake([LeadRegistered::class]);
 
-        $this->actingAs($this->user)->postJson(route('exhibitor.leads.store'), $this->payload())
+        $payload = $this->payload();
+        $categoryId = $payload['enquiry_category_id'];
+
+        $this->actingAs($this->user)->postJson(route('exhibitor.leads.store'), $payload)
             ->assertCreated()
             ->assertJsonPath('reference_no', 'EXP-EVA-000001');
 
@@ -73,6 +81,7 @@ class LeadRegistrationTest extends TestCase
         $this->assertSame($this->stallA->id, $lead->participation_id);
         $this->assertSame('+919825012345', $lead->mobile);
         $this->assertSame('priya@mehta.test', $lead->email);
+        $this->assertSame($categoryId, $lead->enquiry_category_id);
         $this->assertSame($this->user->id, $lead->created_by);
         $this->assertSame(LeadSource::Manual, $lead->source);
         EventFacade::assertDispatched(LeadRegistered::class);
@@ -94,11 +103,13 @@ class LeadRegistrationTest extends TestCase
         \Illuminate\Support\Facades\Event::fake([LeadRegistered::class]);
 
         $this->actingAs($this->user)->postJson(route('exhibitor.leads.store'), [
-            'participation_id' => $this->stallA->id, 'company_name' => 'Mehta Traders', 'mobile' => '9825012345',
+            'participation_id' => $this->stallA->id, 'company_name' => 'Mehta Traders', 'mobile' => '9825012345', 'email' => '',
         ])->assertCreated();
 
         $lead = Lead::firstOrFail();
         $this->assertNull($lead->name);
+        $this->assertNull($lead->email);
+        $this->assertNull($lead->enquiry_category_id);
         $this->assertSame('Mehta Traders', $lead->displayName());
         $this->actingAs($this->user)->get(route('exhibitor.leads.show', $lead))->assertOk()->assertSee('Mehta Traders');
         $this->actingAs($this->user)->get(route('exhibitor.leads.create'))->assertOk()

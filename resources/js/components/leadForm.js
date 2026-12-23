@@ -334,10 +334,16 @@ export default () => {
                 const msg = Array.isArray(messages) ? messages[0] : String(messages);
                 if (el && el.classList) {
                     el.classList.add('input-error');
+                    el.setAttribute('aria-invalid', 'true');
                     const p = document.createElement('p');
                     p.className = 'field-error js-error';
                     p.textContent = msg;
-                    el.insertAdjacentElement('afterend', p);
+                    p.id = `lead-field-error-${name.replace(/[^a-zA-Z0-9_-]/g, '-')}`;
+                    const anchor = ['checkbox', 'radio'].includes(el.type) ? (el.closest('label') || el) : el;
+                    anchor.insertAdjacentElement('afterend', p);
+                    const describedBy = new Set((el.getAttribute('aria-describedby') || '').split(/\s+/).filter(Boolean));
+                    describedBy.add(p.id);
+                    el.setAttribute('aria-describedby', [...describedBy].join(' '));
                 } else if (name.startsWith('voice')) {
                     this.voiceError = msg;
                 }
@@ -348,14 +354,34 @@ export default () => {
             const el = this.form.elements.namedItem(name);
             if (!el || !el.classList) return;
             el.classList.remove('input-error');
-            const next = el.nextElementSibling;
-            if (next && next.classList.contains('field-error')) next.remove();
+            el.removeAttribute('aria-invalid');
+            const anchor = ['checkbox', 'radio'].includes(el.type) ? (el.closest('label') || el) : el;
+            let next = anchor.nextElementSibling;
+            while (next && next.classList.contains('field-hint')) next = next.nextElementSibling;
+            if (next && next.classList.contains('field-error')) {
+                const describedBy = (el.getAttribute('aria-describedby') || '').split(/\s+/).filter((id) => id && id !== next.id);
+                if (describedBy.length) el.setAttribute('aria-describedby', describedBy.join(' '));
+                else el.removeAttribute('aria-describedby');
+                next.remove();
+            }
         },
 
         clearAllErrors() {
             this.errorMessage = '';
-            this.form.querySelectorAll('.js-error').forEach((n) => n.remove());
-            this.form.querySelectorAll('.input-error').forEach((n) => n.classList.remove('input-error'));
+            this.form.querySelectorAll('.js-error, .js-validation-error').forEach((error) => {
+                const anchor = error.previousElementSibling;
+                const fields = anchor?.matches('input, select, textarea')
+                    ? [anchor]
+                    : Array.from(anchor?.querySelectorAll('input, select, textarea') || []);
+                fields.forEach((field) => {
+                    field.classList.remove('input-error');
+                    field.removeAttribute('aria-invalid');
+                    const describedBy = (field.getAttribute('aria-describedby') || '').split(/\s+/).filter((id) => id && id !== error.id);
+                    if (describedBy.length) field.setAttribute('aria-describedby', describedBy.join(' '));
+                    else field.removeAttribute('aria-describedby');
+                });
+                error.remove();
+            });
         },
 
         onFieldInput(e) {

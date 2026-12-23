@@ -45,6 +45,7 @@ html { font-size: 17px; }
     .label { @apply mb-1.5 block text-base font-semibold text-slate-800; }
     .input { @apply block w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-base text-slate-900 shadow-sm placeholder:text-slate-400 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 focus:outline-none disabled:bg-slate-100; }
     .input-error { @apply border-red-400 focus:border-red-500 focus:ring-red-500/20; }
+    .input.input-error:focus { @apply border-red-500 ring-2 ring-red-500/20; }
     .field-error { @apply mt-1 text-sm font-medium text-red-700; }
     .field-hint { @apply mt-1 text-sm text-slate-600; }
 

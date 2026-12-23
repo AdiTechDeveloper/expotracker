@@ -27,11 +27,23 @@
                         @endif
                     </td>
                     <td>
+                        @php
+                            $errorTarget = (int) old('_for', 0) === $p->id;
+                            $stallError = $errorTarget ? $errors->first('stall_number') : null;
+                            $hallError = $errorTarget ? $errors->first('hall') : null;
+                        @endphp
                         <form method="POST" action="{{ route('admin.participations.update', $p) }}" class="flex flex-wrap items-center gap-2">
                             @csrf @method('PUT')
+                            <input type="hidden" name="_for" value="{{ $p->id }}">
                             <input type="hidden" name="is_active" value="{{ $p->is_active ? 1 : 0 }}">
-                            <input name="stall_number" value="{{ $p->stall_number }}" class="input w-24 py-1.5" aria-label="Stall number" required>
-                            <input name="hall" value="{{ $p->hall }}" class="input w-28 py-1.5" placeholder="Hall" aria-label="Hall">
+                            <div>
+                                <input name="stall_number" value="{{ $errorTarget ? old('stall_number', $p->stall_number) : $p->stall_number }}" class="input w-24 py-1.5 {{ $stallError ? 'input-error' : '' }}" aria-label="Stall number" maxlength="30" required>
+                                @if ($stallError)<p class="field-error">{{ $stallError }}</p>@endif
+                            </div>
+                            <div>
+                                <input name="hall" value="{{ $errorTarget ? old('hall', $p->hall) : $p->hall }}" class="input w-28 py-1.5 {{ $hallError ? 'input-error' : '' }}" placeholder="Hall" aria-label="Hall" maxlength="60">
+                                @if ($hallError)<p class="field-error">{{ $hallError }}</p>@endif
+                            </div>
                             <button class="btn btn-secondary btn-sm">Save</button>
                         </form>
                     </td>

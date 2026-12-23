@@ -19,10 +19,22 @@
                     @foreach ($categories as $c)
                         <tr>
                             <td>
+                                @php
+                                    $errorTarget = (string) old('_for') === (string) $c->id;
+                                    $nameError = $errorTarget ? $errors->first('name') : null;
+                                    $orderError = $errorTarget ? $errors->first('sort_order') : null;
+                                @endphp
                                 <form id="cat-{{ $c->id }}" method="POST" action="{{ route('admin.categories.update', $c) }}" class="flex flex-wrap items-center gap-2">
                                     @csrf @method('PUT')
-                                    <input name="name" value="{{ $c->name }}" class="input w-56 py-1.5" aria-label="Name" required>
-                                    <input name="sort_order" type="number" min="0" value="{{ $c->sort_order }}" class="input w-20 py-1.5" aria-label="Sort order">
+                                    <input type="hidden" name="_for" value="{{ $c->id }}">
+                                    <div>
+                                        <input name="name" value="{{ $errorTarget ? old('name', $c->name) : $c->name }}" class="input w-56 py-1.5 {{ $nameError ? 'input-error' : '' }}" aria-label="Name" maxlength="100" required>
+                                        @if ($nameError)<p class="field-error">{{ $nameError }}</p>@endif
+                                    </div>
+                                    <div>
+                                        <input name="sort_order" type="number" min="0" max="9999" value="{{ $errorTarget ? old('sort_order', $c->sort_order) : $c->sort_order }}" class="input w-20 py-1.5 {{ $orderError ? 'input-error' : '' }}" aria-label="Sort order">
+                                        @if ($orderError)<p class="field-error">{{ $orderError }}</p>@endif
+                                    </div>
                                     <input type="hidden" name="is_active" value="0">
                                     <label class="flex items-center gap-1.5 text-sm"><input type="checkbox" name="is_active" value="1" @checked($c->is_active) class="size-4 rounded border-slate-300"> Active</label>
                                 </form>

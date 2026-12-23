@@ -43,7 +43,7 @@
             <h2 class="card-title mb-3">Follow-ups</h2>
             <form method="POST" action="{{ route('leads.followups.store', $lead) }}" class="mb-4 grid gap-3 sm:grid-cols-2">
                 @csrf
-                <x-form.textarea name="note" label="Note" rows="2" required class="sm:col-span-2" placeholder="Called, sent catalogue, meeting fixed…" />
+                <x-form.textarea name="note" label="Note" rows="2" required maxlength="5000" class="sm:col-span-2" placeholder="Called, sent catalogue, meeting fixed…" />
                 <x-form.input name="follow_up_date" type="date" label="Next follow-up" />
                 <x-form.select name="lead_status" label="Update status" :options="\App\Enums\LeadStatus::options()" placeholder="Keep current" />
                 <div class="sm:col-span-2"><button class="btn btn-primary">Add follow-up</button></div>
