@@ -85,8 +85,22 @@ jobs:
           chmod 600 ~/.ssh/deploy_key ~/.ssh/known_hosts
           ssh-keygen -y -f ~/.ssh/deploy_key >/dev/null
 
-          ssh_options=(-i ~/.ssh/deploy_key -p "$DEPLOY_PORT" -o BatchMode=yes -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes)
+          # Open one connection and reuse it for every ssh and rsync command
+          ssh_options=(-i ~/.ssh/deploy_key -p "$DEPLOY_PORT" -o BatchMode=yes -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o ConnectTimeout=20 -o ServerAliveInterval=15 -o ControlMaster=auto -o ControlPersist=300 -o "ControlPath=$HOME/.ssh/cm-%C")
           remote="$DEPLOY_USER@$DEPLOY_HOST"
+
+          # Retry because the server sometimes does not answer on the first attempt
+          for attempt in 1 2 3 4 5; do
+            if ssh "${ssh_options[@]}" "$remote" true; then
+              break
+            fi
+            if [[ "$attempt" == 5 ]]; then
+              echo "Could not connect to the server after 5 attempts." >&2
+              exit 1
+            fi
+            echo "Connection attempt $attempt failed. Retrying in 30 seconds..."
+            sleep 30
+          done
 
           ssh "${ssh_options[@]}" "$remote" "mkdir -p '$DEPLOY_PATH/storage/app/private' '$DEPLOY_PATH/storage/app/public' '$DEPLOY_PATH/storage/framework/cache/data' '$DEPLOY_PATH/storage/framework/sessions' '$DEPLOY_PATH/storage/framework/views' '$DEPLOY_PATH/storage/logs' '$DEPLOY_PATH/bootstrap/cache'"
 
@@ -96,7 +110,7 @@ jobs:
             --exclude='/database/database.sqlite' \
             --exclude='/node_modules/' \
             --exclude='/storage/' \
-            -e "ssh -i ~/.ssh/deploy_key -p $DEPLOY_PORT -o BatchMode=yes -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes" \
+            -e "ssh ${ssh_options[*]}" \
             ./ "$remote:$DEPLOY_PATH/"
 
           ssh "${ssh_options[@]}" "$remote" "cd '$DEPLOY_PATH' && chmod -R u+rwX storage bootstrap/cache && $DEPLOY_PHP artisan optimize:clear && $DEPLOY_PHP artisan migrate --force && $DEPLOY_PHP artisan config:cache && $DEPLOY_PHP artisan route:cache && $DEPLOY_PHP artisan view:cache"
