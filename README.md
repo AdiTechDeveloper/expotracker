@@ -20,6 +20,7 @@ Built with Laravel 12, Blade, Tailwind CSS 4, Alpine.js (CSP build) and Vite. Th
 1. [Requirements](#requirements)
 2. [Local setup](#local-setup)
 3. [Environment variables](#environment-variables)
+   - [Password reset emails (Hostinger)](#password-reset-emails-hostinger)
 4. [Queue worker and scheduler](#queue-worker-and-scheduler)
 5. [WhatsApp setup](#whatsapp-setup)
 6. [Visiting card OCR setup](#visiting-card-ocr-setup)
@@ -101,6 +102,32 @@ Admins can change the following at runtime in **Admin → Settings**, without ed
 - Duplicate-check fields
 - WhatsApp on/off switch
 - Export threshold
+
+### Password reset emails (Hostinger)
+
+Local development defaults to `MAIL_MAILER=log`, which writes reset emails to the log instead of sending them. To send real reset links, add these settings to the private `.env` file in the application root on the Hostinger server:
+
+```dotenv
+MAIL_MAILER=smtp
+MAIL_SCHEME=smtps
+MAIL_HOST=smtp.hostinger.com
+MAIL_PORT=465
+MAIL_USERNAME=reset@your-domain.com
+MAIL_PASSWORD=your-mailbox-password
+MAIL_FROM_ADDRESS=reset@your-domain.com
+MAIL_FROM_NAME="${APP_NAME}"
+```
+
+Replace the example address with the full Hostinger mailbox address and use that mailbox's password (not the Hostinger account password). Keep `MAIL_FROM_ADDRESS` the same as the authenticated mailbox. If port 465 is unavailable, use `MAIL_SCHEME=smtp` and `MAIL_PORT=587`. Set `APP_URL` to the public HTTPS address of the application so reset links use the correct domain.
+
+After changing `.env`, refresh Laravel's cached configuration from the application root:
+
+```bash
+php artisan config:clear
+php artisan config:cache
+```
+
+The person requesting a reset must have that email address saved on their ExpoTrack account. Never commit `.env` or share the mailbox password.
 
 ## Queue worker and scheduler
 
